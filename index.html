@@ -204,6 +204,11 @@
         </div>
       </div>
       <div class="flex items-center space-x-2.5">
+        <!-- Version Toggle: 현재 버전(OPEN 날짜 포함) <-> 이전 버전(OPEN 날짜 없음) -->
+        <button type="button" id="btnAppVersionToggle"
+          class="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg bg-white/20 hover:bg-white text-white hover:text-brand-orange border border-white/40 transition-all duration-150 shadow-xs cursor-pointer">
+          현재 버전
+        </button>
         <!-- Offline Package Download Button -->
         <a href="heavy_maintenance_allinone_offline.zip" download="heavy_maintenance_allinone_offline.zip"
           class="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white/20 hover:bg-white text-white hover:text-brand-orange border border-white/40 transition-all duration-150 shadow-xs cursor-pointer"
@@ -1056,11 +1061,16 @@
         <div class="lg:col-span-7 space-y-4">
           <!-- 1. Input Card -->
           <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 space-y-4">
-            <!-- Row 1: 발행인 사번, Due Date, STATION -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Row 1: 발행인 사번, OPEN 날짜, Due Date, STATION -->
+            <div id="cabinInputRow1" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">발행인 사번</label>
                 <input type="text" id="cabinUserNo" placeholder="사번 7자리"
+                  class="w-full px-3 py-2 text-xs font-mono font-semibold bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-orange focus:bg-white">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">OPEN 날짜 (통지일자, 기본시작일)</label>
+                <input type="text" id="cabinOpenDate" placeholder="YYYY.MM.DD"
                   class="w-full px-3 py-2 text-xs font-mono font-semibold bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-orange focus:bg-white">
               </div>
               <div>
@@ -1155,6 +1165,7 @@
                     <th class="py-2.5 px-2 text-center w-12">순번</th>
                     <th class="py-2.5 px-3 text-center">항공기 기번</th>
                     <th class="py-2.5 px-3 text-center">STATION</th>
+                    <th id="cabinThOpenDate" class="py-2.5 px-3 text-center">OPEN 날짜</th>
                     <th class="py-2.5 px-3 text-center">Due Date</th>
                     <th class="py-2.5 px-3 text-center">발행인</th>
                     <th class="py-2.5 px-3 text-center">소독 TaskList</th>
@@ -1164,7 +1175,7 @@
                 </thead>
                 <tbody id="cabinQueueTbody" class="divide-y divide-gray-100">
                   <tr>
-                    <td colspan="9" class="py-8 text-center text-gray-400">대기열에 등록된 작업이 없습니다.</td>
+                    <td colspan="10" class="py-8 text-center text-gray-400">대기열에 등록된 작업이 없습니다.</td>
                   </tr>
                 </tbody>
               </table>
@@ -4429,9 +4440,27 @@
     });
 
     // ================= VARIOUS ORDERS MODULE (각종 오더) =================
+
+    // 앱 버전 플래그: 'v2' = 현재 버전(OPEN 날짜 포함), 'v1' = 이전 버전(OPEN 날짜 없음)
+    const APP_VERSION_KEY = 'JJA_APP_VERSION';
+
+    function getAppVersion() {
+      try {
+        return localStorage.getItem(APP_VERSION_KEY) === 'v1' ? 'v1' : 'v2';
+      } catch (e) {
+        return 'v2';
+      }
+    }
+
+    // 현재 버전(OPEN 날짜 사용) 여부
+    function isOpenDateMode() {
+      return getAppVersion() === 'v2';
+    }
+
     function initVariousOrdersModule() {
       const SETTINGS_KEY = 'JJA_CABIN_ORDER_SETTINGS_V1';
       const cabinUserNo = document.getElementById('cabinUserNo');
+      const cabinOpenDate = document.getElementById('cabinOpenDate');
       const cabinDueDate = document.getElementById('cabinDueDate');
       const cabinWorkCenter = document.getElementById('cabinWorkCenter');
       const cabinAcNo = document.getElementById('cabinAcNo');
@@ -4449,6 +4478,9 @@
       const btnCabinRunSap = document.getElementById('btnCabinRunSap');
       const cabinLogBody = document.getElementById('cabinLogBody');
       const btnCabinClearLog = document.getElementById('btnCabinClearLog');
+      const btnAppVersionToggle = document.getElementById('btnAppVersionToggle');
+      const cabinInputRow1 = document.getElementById('cabinInputRow1');
+      const cabinThOpenDate = document.getElementById('cabinThOpenDate');
 
       if (!cabinUserNo) return;
 
@@ -4470,6 +4502,13 @@
         return `${y}.${m}.${d}`;
       }
 
+      // Today string (YYYY.MM.DD)
+      function getTodayStr() {
+        const now = new Date();
+        return `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      }
+
+      cabinOpenDate.value = getTodayStr();
       cabinDueDate.value = getOneYearLaterStr();
 
       // Load saved settings
@@ -4660,8 +4699,12 @@
         cabinQueueCount.textContent = `총 대기 작업: ${cabinQueue.length} 대`;
         if (cabinSelectAll) cabinSelectAll.checked = false;
 
+        // 이전 버전(v1)은 OPEN 날짜 컬럼을 쓰지 않으므로 컬럼 수를 맞춘다
+        const openDateOn = isOpenDateMode();
+        const colCount = openDateOn ? 10 : 9;
+
         if (cabinQueue.length === 0) {
-          cabinQueueTbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-gray-400">대기열에 등록된 작업이 없습니다.</td></tr>';
+          cabinQueueTbody.innerHTML = `<tr><td colspan="${colCount}" class="py-8 text-center text-gray-400">대기열에 등록된 작업이 없습니다.</td></tr>`;
           return;
         }
 
@@ -4676,6 +4719,7 @@
             <td class="py-2 px-2 text-center font-mono text-gray-500">${idx + 1}</td>
             <td class="py-2 px-3 text-center font-mono font-bold text-gray-900">${escapeHtml(item.acNo)}</td>
             <td class="py-2 px-3 text-center font-mono text-gray-700">${escapeHtml(item.workCenter)}</td>
+            ${openDateOn ? `<td class="py-2 px-3 text-center font-mono text-gray-700">${escapeHtml(item.openDate)}</td>` : ''}
             <td class="py-2 px-3 text-center font-mono text-gray-700">${escapeHtml(item.dueDate)}</td>
             <td class="py-2 px-3 text-center font-mono text-gray-700">${escapeHtml(item.userNo)}</td>
             <td class="py-2 px-3 text-center font-mono ${item.clnOpt !== '미포함' && item.clnOpt !== '-' ? 'text-brand-orange font-bold' : 'text-gray-400'}">${escapeHtml(item.clnOpt)}</td>
@@ -4701,6 +4745,40 @@
         });
       }
 
+      // 현재/이전 버전에 맞춰 OPEN 날짜 관련 UI를 켜고 끈다
+      function applyAppVersionUI() {
+        const openDateOn = isOpenDateMode();
+
+        if (cabinInputRow1) {
+          cabinInputRow1.className = openDateOn
+            ? 'grid grid-cols-1 sm:grid-cols-4 gap-3'
+            : 'grid grid-cols-1 sm:grid-cols-3 gap-3';
+        }
+        if (cabinOpenDate && cabinOpenDate.parentElement) {
+          cabinOpenDate.parentElement.classList.toggle('hidden', !openDateOn);
+        }
+        if (cabinThOpenDate) cabinThOpenDate.classList.toggle('hidden', !openDateOn);
+        if (btnAppVersionToggle) {
+          btnAppVersionToggle.textContent = openDateOn ? '현재 버전' : '이전 버전';
+          btnAppVersionToggle.title = openDateOn
+            ? '현재 버전(OPEN 날짜 포함) 사용 중. 클릭하면 OPEN 날짜 이전 버전으로 전환합니다.'
+            : '이전 버전(OPEN 날짜 없음) 사용 중. 클릭하면 현재 버전으로 전환합니다.';
+        }
+
+        renderCabinQueue();
+      }
+
+      if (btnAppVersionToggle) {
+        btnAppVersionToggle.addEventListener('click', () => {
+          const next = isOpenDateMode() ? 'v1' : 'v2';
+          try { localStorage.setItem(APP_VERSION_KEY, next); } catch (e) { /* 저장 불가 환경은 무시 */ }
+          applyAppVersionUI();
+          logCabin('INFO', next === 'v2'
+            ? '현재 버전(OPEN 날짜 포함)으로 전환했습니다.'
+            : '이전 버전(OPEN 날짜 없음)으로 전환했습니다. 대기열에 입력된 OPEN 날짜는 발행에 사용되지 않습니다.');
+        });
+      }
+
       function addCabinToQueue() {
         const userNo = cabinUserNo.value.trim();
         if (!userNo) {
@@ -4719,9 +4797,25 @@
 
         const dueDate = cabinDueDate.value.trim();
         if (!validateDueDate(dueDate)) {
-          alert('날짜 형식이 올바르지 않습니다. (예: YYYY.MM.DD)');
+          alert('Due Date 형식이 올바르지 않습니다. (예: YYYY.MM.DD)');
           cabinDueDate.focus();
           return false;
+        }
+
+        // 현재 버전에서만 OPEN 날짜(통지일자, 기본시작일)를 검증한다
+        let openDate = '';
+        if (isOpenDateMode()) {
+          openDate = cabinOpenDate.value.trim();
+          if (!validateDueDate(openDate)) {
+            alert('OPEN 날짜 형식이 올바르지 않습니다. (예: YYYY.MM.DD)');
+            cabinOpenDate.focus();
+            return false;
+          }
+          if (openDate > dueDate) {
+            alert('OPEN 날짜는 Due Date(완료요청일)보다 늦을 수 없습니다.');
+            cabinOpenDate.focus();
+            return false;
+          }
         }
 
         const workCenter = cabinWorkCenter.value || 'GMP-ACM';
@@ -4740,9 +4834,9 @@
           }
         }
 
-        cabinQueue.push({ acNo, workCenter, dueDate, userNo, clnOpt, chkOpt });
+        cabinQueue.push({ acNo, workCenter, openDate, dueDate, userNo, clnOpt, chkOpt });
         renderCabinQueue();
-        logCabin('INFO', `대기열 추가 완료: ${acNo} (${workCenter}, ${dueDate}, 소독:${clnOpt}, CLEANING:${chkOpt})`);
+        logCabin('INFO', `대기열 추가 완료: ${acNo} (${workCenter}, ${openDate ? `OPEN:${openDate}, ` : ''}Due:${dueDate}, 소독:${clnOpt}, CLEANING:${chkOpt})`);
         cabinAcNo.value = '';
         if (cabinAcDropdownList) cabinAcDropdownList.classList.add('hidden');
         cabinAcNo.focus();
@@ -4834,6 +4928,7 @@
               type: 'DISINFECTION',
               acNo: item.acNo,
               workCenter: item.workCenter,
+              openDate: isOpenDateMode() ? item.openDate : '',
               reqDate: item.dueDate,
               userNo: item.userNo,
               qmtxt: 'Aircraft Disinfection and Disinsection',
@@ -4846,6 +4941,7 @@
               type: 'CLEANING',
               acNo: item.acNo,
               workCenter: item.workCenter,
+              openDate: isOpenDateMode() ? item.openDate : '',
               reqDate: item.dueDate,
               userNo: item.userNo,
               qmtxt: 'CABIN CLEANING CHK DUE',
@@ -4855,14 +4951,17 @@
           }
         });
 
+        // 이전 버전에서는 OPEN 날짜를 로그에 표기하지 않는다
+        const openLogPart = (t) => (isOpenDateMode() && t.openDate) ? ` | OPEN: ${vbsEscape(t.openDate)}` : '';
+
         const lastUserNo = cabinQueue[cabinQueue.length - 1].userNo;
         const callLines = subTasks.map((t, idx) => {
           if (t.type === 'DISINFECTION') {
             return [
               'errDetail = ""',
-              `If ProcessDisinfectionOrder("${vbsEscape(t.acNo)}", "${vbsEscape(t.workCenter)}", "${vbsEscape(t.reqDate)}", "${vbsEscape(t.userNo)}", "${vbsEscape(t.taskList)}", errDetail) Then`,
+              `If ProcessDisinfectionOrder("${vbsEscape(t.acNo)}", "${vbsEscape(t.workCenter)}", "${vbsEscape(t.openDate)}", "${vbsEscape(t.reqDate)}", "${vbsEscape(t.userNo)}", "${vbsEscape(t.taskList)}", errDetail) Then`,
               `    okCnt = okCnt + 1`,
-              `    detailLogs = detailLogs & vbCrLf & "[성공] #${idx + 1} ${vbsEscape(t.acNo)} | 소독(TL: ${vbsEscape(t.taskList)}) | ${vbsEscape(t.workCenter)} | ${vbsEscape(t.reqDate)}"`,
+              `    detailLogs = detailLogs & vbCrLf & "[성공] #${idx + 1} ${vbsEscape(t.acNo)} | 소독(TL: ${vbsEscape(t.taskList)}) | ${vbsEscape(t.workCenter)}${openLogPart(t)} | Due: ${vbsEscape(t.reqDate)}"`,
               `Else`,
               `    failCnt = failCnt + 1`,
               `    failLogs = failLogs & vbCrLf & "- [소독] ${vbsEscape(t.acNo)} 실패: " & errDetail`,
@@ -4872,9 +4971,9 @@
           }
           return [
             'errDetail = ""',
-            `If ProcessCleaningOrder("${vbsEscape(t.acNo)}", "${vbsEscape(t.workCenter)}", "${vbsEscape(t.reqDate)}", "${vbsEscape(t.userNo)}", "${vbsEscape(t.qmtxt)}", "${vbsEscape(t.ilart)}", "${vbsEscape(t.taskList)}", errDetail) Then`,
+            `If ProcessCleaningOrder("${vbsEscape(t.acNo)}", "${vbsEscape(t.workCenter)}", "${vbsEscape(t.openDate)}", "${vbsEscape(t.reqDate)}", "${vbsEscape(t.userNo)}", "${vbsEscape(t.qmtxt)}", "${vbsEscape(t.ilart)}", "${vbsEscape(t.taskList)}", errDetail) Then`,
             `    okCnt = okCnt + 1`,
-            `    detailLogs = detailLogs & vbCrLf & "[성공] #${idx + 1} ${vbsEscape(t.acNo)} | CLEANING | ${vbsEscape(t.workCenter)} | ${vbsEscape(t.reqDate)}"`,
+            `    detailLogs = detailLogs & vbCrLf & "[성공] #${idx + 1} ${vbsEscape(t.acNo)} | CLEANING | ${vbsEscape(t.workCenter)}${openLogPart(t)} | Due: ${vbsEscape(t.reqDate)}"`,
             `Else`,
             `    failCnt = failCnt + 1`,
             `    failLogs = failLogs & vbCrLf & "- [CLEANING] ${vbsEscape(t.acNo)} 실패: " & errDetail`,
@@ -4913,8 +5012,44 @@
           "    On Error GoTo 0",
           "End Function",
           "",
-          "Dim okCnt, failCnt, failLogs, detailLogs, errDetail",
-          "okCnt = 0 : failCnt = 0 : failLogs = \"\" : detailLogs = \"\" : errDetail = \"\"",
+          "' OPEN 날짜 필드를 경로 하드코딩 없이 ID 일부(suffix)만으로 탐색한다",
+          "Function FindField(root, suffix)",
+          "    On Error Resume Next",
+          "    Dim i, child, hit",
+          "    Set FindField = Nothing",
+          "    For i = 0 To root.Children.Count - 1",
+          "        Set child = root.Children(i)",
+          "        If InStr(1, child.Id, suffix, vbTextCompare) > 0 Then",
+          "            Set FindField = child",
+          "            Exit Function",
+          "        End If",
+          "        If child.ContainerType > 0 Then",
+          "            Set hit = FindField(child, suffix)",
+          "            If Not hit Is Nothing Then",
+          "                Set FindField = hit",
+          "                Exit Function",
+          "            End If",
+          "        End If",
+          "    Next",
+          "End Function",
+          "",
+          "' 탐색 실패 시 후보 필드를 모아 로그에 남긴다 (다음 실행에서 suffix 보정용)",
+          "Function ListFields(root, suffix)",
+          "    On Error Resume Next",
+          "    Dim i, child",
+          "    For i = 0 To root.Children.Count - 1",
+          "        Set child = root.Children(i)",
+          "        If InStr(1, child.Id, suffix, vbTextCompare) > 0 Then",
+          "            ListFields = ListFields & \"  \" & child.Id & vbCrLf",
+          "        End If",
+          "        If child.ContainerType > 0 Then",
+          "            ListFields = ListFields & ListFields(child, suffix)",
+          "        End If",
+          "    Next",
+          "End Function",
+          "",
+          "Dim okCnt, failCnt, failLogs, detailLogs, errDetail, diagLogs",
+          "okCnt = 0 : failCnt = 0 : failLogs = \"\" : detailLogs = \"\" : errDetail = \"\" : diagLogs = \"\"",
           "",
           ...callLines,
           "",
@@ -4942,7 +5077,7 @@
           "",
           "Dim fso, wshShell, logPath, logFile, downloadPath, nowStr",
           "logPath = \"\"",
-          "If failCnt > 0 Then",
+          "If failCnt > 0 Or diagLogs <> \"\" Then",
           "    Set wshShell = CreateObject(\"WScript.Shell\")",
           "    Set fso = CreateObject(\"Scripting.FileSystemObject\")",
           "    On Error Resume Next",
@@ -4960,7 +5095,7 @@
           "    End If",
           "    If Not logFile Is Nothing Then",
           "        logFile.WriteLine \"==========================================================\"",
-          "        logFile.WriteLine \"  제주항공 SAP 객실 오더 자동 생성 실행 보고서 (오류 발생)\"",
+          "        logFile.WriteLine \"  제주항공 SAP 객실 오더 자동 생성 실행 보고서 (오류/진단 포함)\"",
           "        logFile.WriteLine \"  실행 일시: \" & Now",
           "        logFile.WriteLine \"  총 작업 건수: \" & (okCnt + failCnt) & \"건 (성공: \" & okCnt & \"건 / 실패: \" & failCnt & \"건)\"",
           "        logFile.WriteLine \"==========================================================\"",
@@ -4971,6 +5106,11 @@
           "        logFile.WriteLine \"[실패 항목 및 오류 상세 (Troubleshooting)]\"",
           "        logFile.Write failLogs",
           "        logFile.WriteLine \"\"",
+          "        If diagLogs <> \"\" Then",
+          "            logFile.WriteLine \"[OPEN 날짜 필드 탐색 진단]\"",
+          "            logFile.Write diagLogs",
+          "            logFile.WriteLine \"\"",
+          "        End If",
           "        logFile.WriteLine \"==========================================================\"",
           "        logFile.Close",
           "    End If",
@@ -4986,20 +5126,26 @@
           "        finalMsg = finalMsg & vbCrLf & vbCrLf & \"※ 오류 로그 파일이 다운로드 폴더에 저장되었습니다:\" & vbCrLf & logPath",
           "    End If",
           "    finalMsg = finalMsg & vbCrLf & vbCrLf & \"[실패 내역 및 원인]\" & failLogs",
+          "    If diagLogs <> \"\" Then",
+          "        finalMsg = finalMsg & vbCrLf & vbCrLf & \"※ OPEN 날짜 필드 탐색 진단 내용이 로그 파일에 기록되었습니다.\"",
+          "    End If",
           "    MsgBox finalMsg, vbExclamation, \"SAP 오더 생성 결과 (일부 실패)\"",
           "Else",
           "    finalMsg = \"SAP 객실 오더 자동 생성 완료!\" & vbCrLf & vbCrLf & _",
           "               \"- 성공: \" & okCnt & \"건\" & vbCrLf & _",
           "               \"- 실패: 0건\"",
+          "    If diagLogs <> \"\" Then",
+          "        finalMsg = finalMsg & vbCrLf & vbCrLf & \"※ OPEN 날짜 필드 탐색 진단 내용이 로그 파일에 기록되었습니다.\"",
+          "    End If",
           "    MsgBox finalMsg, vbInformation, \"SAP 오더 생성 완료\"",
           "End If",
           "",
           "' 표준 스크립트 기반 소독(Disinfection) 오더 생성",
-          "Function ProcessDisinfectionOrder(acNo, workCenter, reqDate, userNo, taskList, ByRef errDetail)",
+          "Function ProcessDisinfectionOrder(acNo, workCenter, openDate, reqDate, userNo, taskList, ByRef errDetail)",
           "    On Error Resume Next",
           "    ProcessDisinfectionOrder = False",
           "    errDetail = \"\"",
-          "    Dim curStep",
+          "    Dim curStep, elOpenField",
           "    session.findById(\"wnd[0]\").maximize",
           "    If Not session.findById(\"wnd[1]\", False) Is Nothing Then",
           "        session.findById(\"wnd[1]\").sendVKey 0",
@@ -5033,6 +5179,15 @@
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_3:SAPLIQS0:7326/ctxtVIQMEL-INGRP\").text = \"100\"",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_3:SAPLIQS0:7326/ctxtRIWO00-GEWRK\").text = workCenter",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_4:SAPLIQS0:7330/ctxtVIQMEL-LTRMN\").text = reqDate",
+          "    If Trim(openDate) <> \"\" Then",
+          "        Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"VIQMEL-QMDAT\")",
+          "        If elOpenField Is Nothing Then Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"-QMDAT\")",
+          "        If Not elOpenField Is Nothing Then",
+          "            elOpenField.text = openDate",
+          "        Else",
+          "            diagLogs = diagLogs & vbCrLf & \"[탐색 실패] 통지일자(QMDAT) 미발견 - \" & acNo & \" / 후보: \" & vbCrLf & ListFields(session.findById(\"wnd[0]\"), \"VIQMEL-\")",
+          "        End If",
+          "    End If",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_5:SAPLIQS0:7901/subUSER0001:SAPLXQQM:0101/ctxtVIQMEL-ZRUSRNO\").text = userNo",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_5:SAPLIQS0:7901/subUSER0001:SAPLXQQM:0101/ctxtVIQMEL-ZRUSRNO\").setFocus",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_5:SAPLIQS0:7901/subUSER0001:SAPLXQQM:0101/ctxtVIQMEL-ZRUSRNO\").caretPosition = Len(userNo)",
@@ -5069,6 +5224,15 @@
           "    session.findById(\"wnd[0]/usr/subSUB_ALL:SAPLCOIH:3001/ssubSUB_LEVEL:SAPLCOIH:1100/tabsTS_1100/tabpIHKZ/ssubSUB_AUFTRAG:SAPLCOIH:1120/subHEADER:SAPLCOIH:0154/ctxtCAUFVD-ILART\").text = \"CHK\"",
           "    session.findById(\"wnd[0]/usr/subSUB_ALL:SAPLCOIH:3001/ssubSUB_LEVEL:SAPLCOIH:1100/tabsTS_1100/tabpIHKZ/ssubSUB_AUFTRAG:SAPLCOIH:1120/subHEADER:SAPLCOIH:0154/ctxtCAUFVD-ILART\").setFocus",
           "    session.findById(\"wnd[0]/usr/subSUB_ALL:SAPLCOIH:3001/ssubSUB_LEVEL:SAPLCOIH:1100/tabsTS_1100/tabpIHKZ/ssubSUB_AUFTRAG:SAPLCOIH:1120/subHEADER:SAPLCOIH:0154/ctxtCAUFVD-ILART\").caretPosition = 3",
+          "    If Trim(openDate) <> \"\" Then",
+          "        Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"CAUFVD-GSTRP\")",
+          "        If elOpenField Is Nothing Then Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"-GSTRP\")",
+          "        If Not elOpenField Is Nothing Then",
+          "            elOpenField.text = openDate",
+          "        Else",
+          "            diagLogs = diagLogs & vbCrLf & \"[탐색 실패] 기본시작일(GSTRP) 미발견 - \" & acNo & \" / 후보: \" & vbCrLf & ListFields(session.findById(\"wnd[0]\"), \"CAUFVD-\")",
+          "        End If",
+          "    End If",
           "    session.findById(\"wnd[0]\").sendVKey 0",
           "    If Not session.findById(\"wnd[1]\", False) Is Nothing Then",
           "        session.findById(\"wnd[1]\").sendVKey 0",
@@ -5117,11 +5281,11 @@
           "End Function",
           "",
           "' 최신 표준 스크립트 기반 CLEANING(CABIN CLEANING CHK DUE) 오더 생성",
-          "Function ProcessCleaningOrder(acNo, workCenter, reqDate, userNo, qmtxt, ilart, taskList, ByRef errDetail)",
+          "Function ProcessCleaningOrder(acNo, workCenter, openDate, reqDate, userNo, qmtxt, ilart, taskList, ByRef errDetail)",
           "    On Error Resume Next",
           "    ProcessCleaningOrder = False",
           "    errDetail = \"\"",
-          "    Dim curStep",
+          "    Dim curStep, elOpenField",
           "    session.findById(\"wnd[0]\").maximize",
           "    If Not session.findById(\"wnd[1]\", False) Is Nothing Then",
           "        session.findById(\"wnd[1]\").sendVKey 0",
@@ -5155,6 +5319,15 @@
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_3:SAPLIQS0:7326/ctxtVIQMEL-INGRP\").text = \"100\"",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_3:SAPLIQS0:7326/ctxtRIWO00-GEWRK\").text = workCenter",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_4:SAPLIQS0:7330/ctxtVIQMEL-LTRMN\").text = reqDate",
+          "    If Trim(openDate) <> \"\" Then",
+          "        Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"VIQMEL-QMDAT\")",
+          "        If elOpenField Is Nothing Then Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"-QMDAT\")",
+          "        If Not elOpenField Is Nothing Then",
+          "            elOpenField.text = openDate",
+          "        Else",
+          "            diagLogs = diagLogs & vbCrLf & \"[탐색 실패] 통지일자(QMDAT) 미발견 - \" & acNo & \" / 후보: \" & vbCrLf & ListFields(session.findById(\"wnd[0]\"), \"VIQMEL-\")",
+          "        End If",
+          "    End If",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_5:SAPLIQS0:7901/subUSER0001:SAPLXQQM:0101/ctxtVIQMEL-ZRUSRNO\").text = userNo",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_5:SAPLIQS0:7901/subUSER0001:SAPLXQQM:0101/ctxtVIQMEL-ZRUSRNO\").setFocus",
           "    session.findById(\"wnd[0]/usr/tabsTAB_GROUP_10/tabp10\\TAB01/ssubSUB_GROUP_10:SAPLIQS0:7235/subCUSTOM_SCREEN:SAPLIQS0:7212/subSUBSCREEN_5:SAPLIQS0:7901/subUSER0001:SAPLXQQM:0101/ctxtVIQMEL-ZRUSRNO\").caretPosition = Len(userNo)",
@@ -5191,6 +5364,15 @@
           "    session.findById(\"wnd[0]/usr/subSUB_ALL:SAPLCOIH:3001/ssubSUB_LEVEL:SAPLCOIH:1100/tabsTS_1100/tabpIHKZ/ssubSUB_AUFTRAG:SAPLCOIH:1120/subHEADER:SAPLCOIH:0154/ctxtCAUFVD-ILART\").text = \"CHK\"",
           "    session.findById(\"wnd[0]/usr/subSUB_ALL:SAPLCOIH:3001/ssubSUB_LEVEL:SAPLCOIH:1100/tabsTS_1100/tabpIHKZ/ssubSUB_AUFTRAG:SAPLCOIH:1120/subHEADER:SAPLCOIH:0154/ctxtCAUFVD-ILART\").setFocus",
           "    session.findById(\"wnd[0]/usr/subSUB_ALL:SAPLCOIH:3001/ssubSUB_LEVEL:SAPLCOIH:1100/tabsTS_1100/tabpIHKZ/ssubSUB_AUFTRAG:SAPLCOIH:1120/subHEADER:SAPLCOIH:0154/ctxtCAUFVD-ILART\").caretPosition = 3",
+          "    If Trim(openDate) <> \"\" Then",
+          "        Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"CAUFVD-GSTRP\")",
+          "        If elOpenField Is Nothing Then Set elOpenField = FindField(session.findById(\"wnd[0]\"), \"-GSTRP\")",
+          "        If Not elOpenField Is Nothing Then",
+          "            elOpenField.text = openDate",
+          "        Else",
+          "            diagLogs = diagLogs & vbCrLf & \"[탐색 실패] 기본시작일(GSTRP) 미발견 - \" & acNo & \" / 후보: \" & vbCrLf & ListFields(session.findById(\"wnd[0]\"), \"CAUFVD-\")",
+          "        End If",
+          "    End If",
           "    session.findById(\"wnd[0]\").sendVKey 0",
           "    If Not session.findById(\"wnd[1]\", False) Is Nothing Then",
           "        session.findById(\"wnd[1]\").sendVKey 0",
@@ -5238,12 +5420,15 @@
         downloadUtf16Vbs(`SAP_객실오더_자동생성_${cabinQueue.length}대.vbs`, vbs);
         logCabin('INFO', `[스크립트 생성] 총 ${cabinQueue.length}대 (${subTasks.length}건 오더) 작업 패키징 완료`);
         subTasks.forEach((t, i) => {
-          logCabin('INFO', ` - #${i + 1} ${t.acNo} [${t.type}] | ${t.workCenter} | Due: ${t.reqDate} | 사번: ${t.userNo}${t.taskList ? ' | Task: ' + t.taskList : ''}`);
+          logCabin('INFO', ` - #${i + 1} ${t.acNo} [${t.type}] | ${t.workCenter} |${t.openDate ? ' OPEN: ' + t.openDate + ' |' : ''} Due: ${t.reqDate} | 사번: ${t.userNo}${t.taskList ? ' | Task: ' + t.taskList : ''}`);
         });
         logCabin('SUCCESS', `스크립트 파일 다운로드 완료: SAP_객실오더_자동생성_${cabinQueue.length}대.vbs`);
         logCabin('INFO', '다운로드된 VBS 파일을 열면 SAP에서 자동 생성이 실행되며, 완료 후 ZIW28 조회 화면으로 이동합니다.');
         logCabin('INFO', '※ 상세 실행 결과 및 트러블슈팅 로그는 완료 시 바탕화면의 [SAP_객실오더_실행결과_*.log]에 자동 기록됩니다.');
       });
+
+      // 저장된 버전 설정을 화면에 반영
+      applyAppVersionUI();
 
       // ----------------- SUB-MODULE: ALL CARPET REPLACEMENT -----------------
       const CARPET_SETTINGS_KEY = 'JJA_CARPET_ORDER_SETTINGS_V1';
@@ -5654,7 +5839,7 @@
             "    On Error Resume Next",
             "    ProcessCarpetOrder = False",
             "    errDetail = \"\"",
-            "    Dim curStep",
+            "    Dim curStep, elOpenField",
             "    session.findById(\"wnd[0]\").maximize",
             "    If Not session.findById(\"wnd[1]\", False) Is Nothing Then",
             "        session.findById(\"wnd[1]\").sendVKey 0",
@@ -6207,7 +6392,7 @@
             "    On Error Resume Next",
             "    ProcessLapBeltOrder = False",
             "    errDetail = \"\"",
-            "    Dim curStep",
+            "    Dim curStep, elOpenField",
             "    session.findById(\"wnd[0]\").maximize",
             "    If Not session.findById(\"wnd[1]\", False) Is Nothing Then",
             "        session.findById(\"wnd[1]\").sendVKey 0",
