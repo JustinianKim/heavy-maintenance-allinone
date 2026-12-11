@@ -496,56 +496,55 @@
                 <thead>
                   <tr id="batchTableHeader"
                     class="bg-gray-50 text-gray-600 border-b border-gray-200 font-semibold text-[11px] select-none">
-                    <th data-sort="hl" class="py-2.5 px-3 cursor-pointer hover:bg-gray-100 transition-colors"
+                    <th data-sort="hl" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="기번 정렬">
                       <div class="flex items-center space-x-1"><span>기번</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
-                    <th data-sort="cLevel" class="py-2.5 px-3 cursor-pointer hover:bg-gray-100 transition-colors"
+                    <th data-sort="cLevel" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="중정비 단계 정렬">
                       <div class="flex items-center space-x-1"><span>단계</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
-                    <th data-sort="revision" class="py-2.5 px-2 cursor-pointer hover:bg-gray-100 transition-colors"
+                    <th data-sort="revision" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="리비전 정렬">
                       <div class="flex items-center space-x-1"><span>리비전</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
-                    <th data-sort="ageYears" class="py-2.5 px-2 cursor-pointer hover:bg-gray-100 transition-colors"
+                    <th data-sort="ageYears" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="기령 정렬">
                       <div class="flex items-center space-x-1"><span>기령</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="mpdSum"
-                      class="py-2.5 px-3 text-right cursor-pointer hover:bg-gray-100 transition-colors"
+                      class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="MPD 공수 정렬">
                       <div class="flex items-center justify-end space-x-1"><span>MPD</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="adSum"
-                      class="py-2.5 px-3 text-right cursor-pointer hover:bg-gray-100 transition-colors"
+                      class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="AD/SB/EO 공수 정렬">
                       <div class="flex items-center justify-end space-x-1"><span>AD/SB/EO</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="weights"
-                      class="py-2.5 px-3 text-right cursor-pointer hover:bg-gray-100 transition-colors" title="가중치 정렬">
+                      class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors" title="가중치 정렬">
                       <div class="flex items-center justify-end space-x-1"><span>가중치</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="total"
-                      class="py-2.5 px-3 text-right font-bold text-gray-800 cursor-pointer hover:bg-gray-100 transition-colors"
+                      class="py-2.5 px-3 text-right font-bold text-gray-800 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="Total M/H 정렬">
                       <div class="flex items-center justify-end space-x-1"><span>Total M/H</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="tatDays"
-                      class="py-2.5 px-3 text-center font-bold text-brand-orange cursor-pointer hover:bg-gray-100 transition-colors"
+                      class="py-2.5 px-3 text-center font-bold text-brand-orange whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="예측 TAT 정렬">
                       <div class="flex items-center justify-center space-x-1"><span>예측 TAT</span><span
                           class="sort-icon text-[10px] text-brand-orange">↕</span></div>
                     </th>
-                    <th class="py-2.5 px-3 text-center">상세</th>
                   </tr>
                 </thead>
                 <tbody id="batchTableBody" class="divide-y divide-gray-100">
@@ -3189,23 +3188,20 @@
         tr.id = `row-aircraft-${idx}`;
 
         tr.innerHTML = `
-          <td class="py-2.5 px-3 font-bold text-gray-900 flex items-center space-x-1.5">
-            <span class="w-1.5 h-1.5 rounded-full ${r.missingSheets ? 'bg-red-500' : 'bg-emerald-500'}"></span>
-            <span>${r.hl}</span>
+          <td class="py-2.5 px-3 font-bold text-gray-900 whitespace-nowrap">
+            <div class="flex items-center space-x-1.5">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${r.missingSheets ? 'bg-red-500' : 'bg-emerald-500'}"></span>
+              <span>${r.hl}</span>
+            </div>
           </td>
-          <td class="py-2.5 px-3 font-medium text-gray-700">${r.cLevel}</td>
-          <td class="py-2.5 px-2 text-gray-500 font-mono">${r.revision}</td>
-          <td class="py-2.5 px-2 text-gray-600">${r.ageYears !== '-' ? `${r.ageYears}년` : '-'}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-gray-800">${r.mpdSum.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-gray-800">${r.adSum.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
-          <td class="py-2.5 px-3 text-right font-mono ${r.weights > 0 ? 'text-amber-600 font-bold' : 'text-gray-400'}">+${r.weights}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-gray-900">${r.total.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
-          <td class="py-2.5 px-3 text-center font-bold text-brand-orange text-sm">${r.tatDays}일</td>
-          <td class="py-2.5 px-3 text-center">
-            <button type="button" class="px-2 py-1 rounded bg-orange-100 hover:bg-orange-200 text-brand-orange font-bold text-[11px] transition-colors">
-              상세
-            </button>
-          </td>
+          <td class="py-2.5 px-3 font-medium text-gray-700 whitespace-nowrap">${r.cLevel}</td>
+          <td class="py-2.5 px-3 text-gray-500 font-mono whitespace-nowrap">${r.revision}</td>
+          <td class="py-2.5 px-3 text-gray-600 whitespace-nowrap">${r.ageYears !== '-' ? `${r.ageYears}년` : '-'}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-gray-800 whitespace-nowrap">${r.mpdSum.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-gray-800 whitespace-nowrap">${r.adSum.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+          <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap ${r.weights > 0 ? 'text-amber-600 font-bold' : 'text-gray-400'}">+${r.weights}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-bold text-gray-900 whitespace-nowrap">${r.total.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-brand-orange text-sm whitespace-nowrap">${r.tatDays}일</td>
         `;
 
         tr.addEventListener('click', () => {
