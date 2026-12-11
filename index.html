@@ -502,13 +502,8 @@
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="cLevel" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
-                      title="중정비 단계 정렬">
-                      <div class="flex items-center space-x-1"><span>단계</span><span
-                          class="sort-icon text-[10px] text-gray-400">↕</span></div>
-                    </th>
-                    <th data-sort="revision" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
-                      title="리비전 정렬">
-                      <div class="flex items-center space-x-1"><span>리비전</span><span
+                      title="PHASE 정렬">
+                      <div class="flex items-center space-x-1"><span>PHASE</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="ageYears" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
@@ -3140,11 +3135,6 @@
               valB = parseInt((b.cLevel || '').replace(/\D/g, '') || 0, 10);
               break;
 
-            case 'revision':
-              valA = parseInt((a.revision || '').replace(/\D/g, '') || 0, 10);
-              valB = parseInt((b.revision || '').replace(/\D/g, '') || 0, 10);
-              break;
-
             case 'ageYears':
               valA = parseFloat(a.ageYears) || 0;
               valB = parseFloat(b.ageYears) || 0;
@@ -3195,7 +3185,6 @@
             </div>
           </td>
           <td class="py-2.5 px-3 font-medium text-gray-700 whitespace-nowrap">${r.cLevel}</td>
-          <td class="py-2.5 px-3 text-gray-500 font-mono whitespace-nowrap">${r.revision}</td>
           <td class="py-2.5 px-3 text-gray-600 whitespace-nowrap">${r.ageYears !== '-' ? `${r.ageYears}년` : '-'}</td>
           <td class="py-2.5 px-3 text-right font-mono text-gray-800 whitespace-nowrap">${r.mpdSum.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
           <td class="py-2.5 px-3 text-right font-mono text-gray-800 whitespace-nowrap">${r.adSum.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
@@ -3249,7 +3238,7 @@
 
     // Render Detailed Breakdown for Selected Aircraft
     function renderSingleAircraftDetail(res) {
-      document.getElementById('detailTargetHl').textContent = `${res.hl} (${res.cLevel}, ${res.revision})`;
+      document.getElementById('detailTargetHl').textContent = `${res.hl} (${res.cLevel})`;
       document.getElementById('detailTargetFilename').textContent = res.filename;
 
       const container = document.getElementById('resReasonsContainer');
@@ -3317,7 +3306,7 @@
       }
 
       const rows = [
-        ["순번", "기번", "중정비 단계", "리비전", "제작일", "기령(년)", "MPD 공수(M/H)", "AD/SB/EO 공수(M/H)", "가중치(M/H)", "총 공수(M/H)", "예측 TAT(일)", "가중치 적용 내역", "파일명"]
+        ["순번", "기번", "PHASE", "제작일", "기령(년)", "MPD 공수(M/H)", "AD/SB/EO 공수(M/H)", "가중치(M/H)", "총 공수(M/H)", "예측 TAT(일)", "가중치 적용 내역", "파일명"]
       ];
 
       latestBatchResults.forEach((r, idx) => {
@@ -3330,7 +3319,6 @@
           idx + 1,
           r.hl,
           r.cLevel,
-          r.revision,
           r.mfgDate,
           r.ageYears,
           parseFloat(r.mpdSum.toFixed(1)),
@@ -3349,8 +3337,7 @@
       ws['!cols'] = [
         { wch: 6 },  // 순번
         { wch: 10 }, // 기번
-        { wch: 12 }, // 단계
-        { wch: 8 },  // 리비전
+        { wch: 12 }, // PHASE
         { wch: 12 }, // 제작일
         { wch: 10 }, // 기령
         { wch: 14 }, // MPD
