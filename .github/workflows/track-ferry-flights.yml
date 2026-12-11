@@ -1,0 +1,40 @@
+name: Track Jeju Air Ferry Flights
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ferry-flight-tracker
+  cancel-in-progress: false
+
+jobs:
+  update-ferry-history:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Collect Jeju Air ferry flights
+        run: python scripts/update_ferry_history.py
+
+      - name: Commit and push if ferry_history.json changed
+        run: |
+          if ! git diff --quiet ferry_history.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add ferry_history.json
+            git commit -m "chore(ferry): auto-update ferry flight history"
+            git push
+          else
+            echo "No changes to commit."
+          fi

@@ -3577,11 +3577,13 @@
     // MODULE: FERRY FLIGHT CONTROLLER (7C*M Monitor & Radar Integration)
     // =========================================================================
     const FERRY_STORAGE_KEY = 'JEJU_HM_FERRY_RECORDS_V3_REAL';
+    const FERRY_DISMISSED_KEY = 'JEJU_HM_FERRY_DISMISSED_AUTO_V1';
     const FERRY_RADAR_BASE_URL = 'https://globe.adsb.lol/';
     const FERRY_RADAR_FILTER_URL = `${FERRY_RADAR_BASE_URL}?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29`;
     const DEFAULT_FERRY_RECORDS = [];
 
     let ferryRecords = [];
+    let autoFerryRecords = [];
 
     const ferryFlightCard = document.getElementById('ferryFlightCard');
     const ferryToggleHeader = document.getElementById('ferryToggleHeader');
@@ -3632,19 +3634,70 @@
       }
     }
 
+    function getDismissedAutoIds() {
+      try {
+        const raw = localStorage.getItem(FERRY_DISMISSED_KEY);
+        return raw ? new Set(JSON.parse(raw)) : new Set();
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function dismissAutoRecord(id) {
+      try {
+        const set = getDismissedAutoIds();
+        set.add(String(id));
+        localStorage.setItem(FERRY_DISMISSED_KEY, JSON.stringify([...set]));
+      } catch (e) { }
+    }
+
+    function getCombinedFerryRecords() {
+      const dismissed = getDismissedAutoIds();
+      const combined = [...ferryRecords];
+      const manualKeys = new Set(
+        ferryRecords.map(r => `${(r.flightNo || '').toUpperCase()}|${(r.tail || '').toUpperCase()}|${r.date || ''}`)
+      );
+
+      autoFerryRecords.forEach(rec => {
+        if (!rec || dismissed.has(String(rec.id))) return;
+        const key = `${(rec.flightNo || '').toUpperCase()}|${(rec.tail || '').toUpperCase()}|${rec.date || ''}`;
+        if (!manualKeys.has(key)) {
+          combined.push(rec);
+        }
+      });
+
+      return combined;
+    }
+
+    async function loadAutoFerryHistory() {
+      if (window.location.protocol === 'file:') return;
+      try {
+        const res = await fetch(`./ferry_history.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.records)) {
+          autoFerryRecords = data.records;
+          renderFerryRecords(ferrySearchInput ? ferrySearchInput.value : '');
+        }
+      } catch (e) {
+        // 오프라인 또는 초기 상태에서는 조용히 무시
+      }
+    }
+
     function renderFerryRecords(filterQuery = '') {
       ferryRecordsList.innerHTML = '';
-      if (!ferryRecords || ferryRecords.length === 0) {
-        ferryRecordsList.innerHTML = '<div class="py-24 text-center text-gray-400 text-xs">비행 중인 공수편 없음</div>';
+      const allRecords = getCombinedFerryRecords();
+      if (!allRecords || allRecords.length === 0) {
+        ferryRecordsList.innerHTML = '<div class="py-24 text-center text-gray-400 text-xs">등록되거나 감지된 공수편 없음</div>';
         if (ferryQuickSummary) ferryQuickSummary.textContent = '비행 중인 공수편 없음';
         return;
       }
 
       const q = (filterQuery || '').trim().toUpperCase();
-      let filtered = ferryRecords;
+      let filtered = allRecords;
 
       if (q) {
-        filtered = ferryRecords.filter(r =>
+        filtered = allRecords.filter(r =>
           (r.flightNo && r.flightNo.toUpperCase().includes(q)) ||
           (r.tail && r.tail.toUpperCase().includes(q)) ||
           (r.origin && r.origin.toUpperCase().includes(q)) ||
@@ -3652,19 +3705,21 @@
         );
       } else {
         // 기본 7C*M 편명 검색 필터링
-        filtered = ferryRecords.filter(r => /^7C.*M$/i.test((r.flightNo || '').trim()));
-        if (filtered.length === 0) filtered = ferryRecords;
+        filtered = allRecords.filter(r => /^7C.*M$/i.test((r.flightNo || '').trim()));
+        if (filtered.length === 0) filtered = allRecords;
       }
 
-      // 최신 일시 기준 내림차순 정렬
+      // 비행중 우선, 이후 최신 일시 기준 내림차순 정렬
       const sorted = [...filtered].sort((a, b) => {
+        const liveDiff = (a.status === '비행중' ? 0 : 1) - (b.status === '비행중' ? 0 : 1);
+        if (liveDiff !== 0) return liveDiff;
         const dtA = `${a.date || ''} ${a.std || ''}`;
         const dtB = `${b.date || ''} ${b.std || ''}`;
-        return dtB.localeCompare(dtA) || ((b.id || 0) - (a.id || 0));
+        return dtB.localeCompare(dtA) || String(b.id || '').localeCompare(String(a.id || ''));
       });
 
-      // 요구사항: 최근 5개까지 우측 표시
-      const recent5 = sorted.slice(0, 5);
+      // 최근 15건까지 스크롤 영역에 표시 (진행중 + 종료 이력 포함)
+      const recentList = sorted.slice(0, 15);
 
       // 상단 한 줄 요약 업데이트
       const inFlight = sorted.find(r => r.status === '비행중');
@@ -3677,18 +3732,22 @@
         if (ferryQuickSummary) ferryQuickSummary.textContent = '조회된 7C*M 공수편 없음';
       }
 
-      if (recent5.length === 0) {
+      if (recentList.length === 0) {
         ferryRecordsList.innerHTML = '<div class="py-6 text-center text-gray-400 text-xs">일치하는 7C*M 공수편이 없습니다.</div>';
         return;
       }
 
-      recent5.forEach(record => {
+      recentList.forEach(record => {
         const div = document.createElement('div');
         div.className = 'p-2.5 hover:bg-orange-50/60 transition-colors cursor-pointer flex items-center justify-between gap-2 group';
 
-        let statusClass = 'bg-gray-100 text-gray-700 border-gray-200';
+        let statusClass = 'bg-gray-100 text-gray-600 border-gray-200';
         if (record.status === '비행중') statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
         else if (record.status === '예정') statusClass = 'bg-amber-100 text-amber-800 border-amber-300 font-semibold';
+
+        const timeRange = (record.sta && record.sta !== '-')
+          ? `${record.std || ''}~${record.sta}`
+          : (record.std || '');
 
         div.innerHTML = `
           <div class="flex flex-col min-w-0 flex-1">
@@ -3699,7 +3758,7 @@
             </div>
             <div class="text-[11px] text-gray-600 mt-0.5 truncate">
               <span>${escapeHtml(record.origin)} → ${escapeHtml(record.dest)}</span>
-              <span class="text-gray-400 text-[10px] ml-1">(${record.date || ''} ${record.std || ''})</span>
+              <span class="text-gray-400 text-[10px] ml-1">(${record.date || ''} ${timeRange})</span>
             </div>
             ${record.purpose ? `<div class="text-[10px] text-gray-400 truncate">${escapeHtml(record.purpose)}</div>` : ''}
           </div>
@@ -3715,7 +3774,7 @@
               FR24 ↗
             </a>
             <button type="button" class="btn-ferry-del p-1 text-gray-300 hover:text-red-500 rounded text-xs cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
-              title="기록 삭제">✕</button>
+              title="${record.auto ? '목록에서 숨기기' : '기록 삭제'}">✕</button>
           </div>
         `;
 
@@ -3728,9 +3787,14 @@
         const delBtn = div.querySelector('.btn-ferry-del');
         delBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (!confirm(`[${record.flightNo}] 공수비행 기록을 삭제하시겠습니까?`)) return;
-          ferryRecords = ferryRecords.filter(r => r.id !== record.id);
-          saveFerryRecords();
+          if (record.auto) {
+            if (!confirm(`[${record.flightNo}] 자동 감지 기록을 현재 기기 목록에서 숨기시겠습니까?`)) return;
+            dismissAutoRecord(record.id);
+          } else {
+            if (!confirm(`[${record.flightNo}] 공수비행 기록을 삭제하시겠습니까?`)) return;
+            ferryRecords = ferryRecords.filter(r => r.id !== record.id);
+            saveFerryRecords();
+          }
           renderFerryRecords(ferrySearchInput ? ferrySearchInput.value : '');
         });
 
@@ -3785,6 +3849,8 @@
     function initFerryFlightModule() {
       loadFerryRecords();
       renderFerryRecords();
+      loadAutoFerryHistory();
+      setInterval(loadAutoFerryHistory, 5 * 60 * 1000);
 
       // Ensure focus on mouseenter so wheel zoom and drag immediately work
       if (ferryRadarIframe && ferryRadarIframe.parentElement) {
