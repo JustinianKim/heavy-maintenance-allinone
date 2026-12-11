@@ -2088,11 +2088,18 @@
     const btnCloseGuideBottom = document.getElementById('btnCloseGuideBottom');
 
     // Logging Utility
-    function logToTerminal(message) {
+    function logToTerminal(message, level = 'INFO') {
       const now = new Date();
       const timeStr = `[${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}] `;
 
       const line = document.createElement('div');
+      if (level === 'HEADER') line.className = 'text-amber-300 font-bold mt-1.5';
+      else if (level === 'SUCCESS') line.className = 'text-emerald-400 font-bold';
+      else if (level === 'WARN') line.className = 'text-yellow-400';
+      else if (level === 'ERROR') line.className = 'text-red-400 font-bold';
+      else if (level === 'DETAIL') line.className = 'text-gray-300';
+      else line.className = 'text-green-400';
+
       line.textContent = timeStr + message;
       terminalBody.appendChild(line);
       terminalBody.scrollTop = terminalBody.scrollHeight;
@@ -2461,6 +2468,7 @@
 
     // ================= SINGLE WORK PACKAGE ANALYZER =================
     async function analyzeSingleWP(file) {
+      const startedAt = performance.now();
       const filename = file.name;
       const reasons = [];
       let weights = 0;
@@ -2501,6 +2509,10 @@
       }) || workbook.SheetNames.find(n => n.toUpperCase().includes('MPD'));
 
       let mpdSum = 0.0;
+      let mpdValidCount = 0;
+      let mpdExcludedMhCount = 0;
+      let mpdExcludedMhSum = 0.0;
+      let mpdExcludedTaskCount = 0;
       const foundWetAreaCards = [];
       const found990Codes = [];
       const foundWingCodes = [];
@@ -2589,15 +2601,25 @@
               } else if (descUpper.includes('MLG REPLACEMENT') || descUpper.includes('MAIN GEAR REPLACEMENT') || cValUpper.includes('32-11-00')) {
                 foundLgMlg = true;
               }
+            } else {
+              mpdExcludedTaskCount++;
             }
           }
 
           // MPD M/H Sum (O column)
           if (aVal !== null && aVal !== undefined && String(aVal).trim()) {
             const cellO = ws[XLSX.utils.encode_cell({ r: R, c: 14 })];
-            if (cellO && !isCellRedOrStrike(cellO)) {
+            if (cellO) {
               const num = toNumber(cellO.v);
-              if (num) mpdSum += num;
+              if (num) {
+                if (!isCellRedOrStrike(cellO)) {
+                  mpdSum += num;
+                  mpdValidCount++;
+                } else {
+                  mpdExcludedMhCount++;
+                  mpdExcludedMhSum += num;
+                }
+              }
             }
           }
         }
@@ -2609,6 +2631,9 @@
         return upper.includes('ADSBEO') || upper.includes('AD/SB/EO') || (upper.includes('AD') && upper.includes('SB'));
       });
       let adSum = 0.0;
+      let adValidCount = 0;
+      let adExcludedMhCount = 0;
+      let adExcludedMhSum = 0.0;
 
       if (adSheetName) {
         const ws = workbook.Sheets[adSheetName];
@@ -2634,9 +2659,17 @@
 
           if (aVal !== null && aVal !== undefined && String(aVal).trim()) {
             const cellD = ws[XLSX.utils.encode_cell({ r: R, c: 3 })];
-            if (cellD && !isCellRedOrStrike(cellD)) {
+            if (cellD) {
               const num = toNumber(cellD.v);
-              if (num) adSum += num;
+              if (num) {
+                if (!isCellRedOrStrike(cellD)) {
+                  adSum += num;
+                  adValidCount++;
+                } else {
+                  adExcludedMhCount++;
+                  adExcludedMhSum += num;
+                }
+              }
             }
           }
         }
@@ -2972,6 +3005,7 @@
       }
 
       const revNum = extractRevision(filename);
+      const elapsedSec = ((performance.now() - startedAt) / 1000).toFixed(2);
 
       return {
         filename,
@@ -2991,7 +3025,23 @@
         calcExplanation,
         missingSheets: (!mpdSheetName && !adSheetName),
         missingSheetsWarning: (!mpdSheetName && !adSheetName) ?
-          `선택하신 파일(${filename})에 'MPD' 및 'AD SB EO' 시트가 존재하지 않습니다. (포함된 시트: ${workbook.SheetNames.join(', ')})` : null
+          `선택하신 파일(${filename})에 'MPD' 및 'AD SB EO' 시트가 존재하지 않습니다. (포함된 시트: ${workbook.SheetNames.join(', ')})` : null,
+        audit: {
+          fileSize: file.size || 0,
+          sourceDesc,
+          sheetNames: workbook.SheetNames,
+          mpdSheetName: mpdSheetName || null,
+          adSheetName: adSheetName || null,
+          mpdValidCount,
+          mpdExcludedMhCount,
+          mpdExcludedMhSum,
+          mpdExcludedTaskCount,
+          adValidCount,
+          adExcludedMhCount,
+          adExcludedMhSum,
+          wetAreaMinApplied,
+          elapsedSec
+        }
       };
     }
 
@@ -3002,10 +3052,11 @@
         return;
       }
 
+      const batchStartedAt = performance.now();
       btnStartAnalysis.disabled = true;
       btnRunText.textContent = '일괄 분석 진행 중...';
-      logToTerminal('================= 일괄 배치 분석 프로세스 시작 =================');
-      logToTerminal(`총 등록된 파일: ${wpFiles.length}개`);
+      logToTerminal('================= 일괄 배치 분석 시작 =================', 'HEADER');
+      logToTerminal(`등록 파일: 총 ${wpFiles.length}개`, 'INFO');
 
       try {
         // Step 1: Group by HL code and select the highest revision for each aircraft
@@ -3029,37 +3080,112 @@
             const chosen = fileList[0];
             const skipped = fileList.slice(1).map(f => f.name);
             filesToAnalyze.push(chosen);
-            logToTerminal(`[리비전 자동 선별] ${hl}: 최종 리비전 [${chosen.name}] 채택 (이전 리비전 ${skipped.length}건 제외: ${skipped.join(', ')})`);
+            logToTerminal(`[리비전 선별] ${hl}: 최신 파일 [${chosen.name}] 채택 (이전 ${skipped.length}건 제외: ${skipped.join(', ')})`, 'WARN');
           } else {
             filesToAnalyze.push(fileList[0]);
           }
         }
 
-        logToTerminal(`최종 분석 대상 항공기: 총 ${filesToAnalyze.length}대`);
+        logToTerminal(`최종 분석 대상: ${filesToAnalyze.length}대`, 'INFO');
 
+        const fmtNum = (n) => Number(n || 0).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         const allResults = [];
+
         for (let i = 0; i < filesToAnalyze.length; i++) {
           const file = filesToAnalyze[i];
           const pct = Math.round((i / filesToAnalyze.length) * 100);
-          setProgress(pct, `[${i + 1}/${filesToAnalyze.length}] ${file.name} 분석 중...`);
+          progressBarFill.style.width = `${pct}%`;
+          progressBarPercent.textContent = `${pct}%`;
+          progressBarStatus.textContent = `[${i + 1}/${filesToAnalyze.length}] ${file.name} 분석 중...`;
 
           // Allow UI thread to refresh
           await new Promise(r => setTimeout(r, 20));
 
           const res = await analyzeSingleWP(file);
           allResults.push(res);
-          logToTerminal(`[${i + 1}/${filesToAnalyze.length}] ${res.hl} (${res.revision}) 완료: 공수 ${res.total.toFixed(1)} M/H ➔ 예측 TAT ${res.tatDays}일`);
+
+          const a = res.audit;
+          logToTerminal(`--- [${i + 1}/${filesToAnalyze.length}] ${res.hl} | PHASE: ${res.cLevel} | ${res.filename} (${formatBytes(a.fileSize)}) ---`, 'HEADER');
+
+          // 1. DB 매칭 내역
+          if (a.sourceDesc) {
+            const delivPart = res.delivDate !== '-' ? ` | 도입일: ${res.delivDate} (${res.delivYears}년)` : '';
+            logToTerminal(`  [DB 매칭] ${a.sourceDesc} | 제작일: ${res.mfgDate} (기령 ${res.ageYears}년)${delivPart}`, 'DETAIL');
+          } else {
+            logToTerminal(`  [DB 매칭] 기번(${res.hl}) DB 미등록 - 기령/도입경과 가중치(주1, 주2, 주9) 미산정`, 'WARN');
+          }
+
+          // 2. 시트 인식 내역
+          const sheetSummary = `전체 ${a.sheetNames.length}개 [${a.sheetNames.join(', ')}]`;
+          if (a.mpdSheetName && a.adSheetName) {
+            logToTerminal(`  [시트 인식] ${sheetSummary} -> MPD: [${a.mpdSheetName}], AD: [${a.adSheetName}]`, 'DETAIL');
+          } else {
+            logToTerminal(`  [시트 누락] ${sheetSummary} -> MPD: [${a.mpdSheetName || '없음'}], AD: [${a.adSheetName || '없음'}]`, 'WARN');
+          }
+
+          // 3. MPD 집계 및 제외 건수
+          if (a.mpdSheetName) {
+            const exclText = a.mpdExcludedMhCount > 0
+              ? ` | 빨간글씨/취소선 제외 ${a.mpdExcludedMhCount}건 (${fmtNum(a.mpdExcludedMhSum)} M/H)`
+              : ' | 제외 항목 없음';
+            logToTerminal(`  [MPD 집계] 유효 ${a.mpdValidCount}건 = ${fmtNum(res.mpdSum)} M/H${exclText}`, a.mpdExcludedMhCount > 0 ? 'WARN' : 'DETAIL');
+          } else {
+            logToTerminal('  [MPD 집계] MPD 시트 미발견으로 0.0 M/H 처리', 'WARN');
+          }
+
+          // 4. AD/SB/EO 집계 및 제외 건수
+          if (a.adSheetName) {
+            const exclText = a.adExcludedMhCount > 0
+              ? ` | 빨간글씨/취소선 제외 ${a.adExcludedMhCount}건 (${fmtNum(a.adExcludedMhSum)} M/H)`
+              : ' | 제외 항목 없음';
+            logToTerminal(`  [AD/SB/EO] 유효 ${a.adValidCount}건 = ${fmtNum(res.adSum)} M/H${exclText}`, a.adExcludedMhCount > 0 ? 'WARN' : 'DETAIL');
+          } else {
+            logToTerminal('  [AD/SB/EO] AD SB EO 시트 미발견으로 0.0 M/H 처리', 'WARN');
+          }
+
+          // 5. 가중치 적용 상세
+          const appliedReasons = res.reasons.filter(x => !x.isNa);
+          if (appliedReasons.length > 0) {
+            logToTerminal(`  [가중치 적용] 총 +${res.weights} M/H (${appliedReasons.length}개 항목 해당)`, 'DETAIL');
+            appliedReasons.forEach(item => {
+              const cardPreview = item.taskItems && item.taskItems.length > 0
+                ? ` [${item.taskItems.slice(0, 3).map(t => t.split(' (')[0]).join(', ')}${item.taskItems.length > 3 ? ` 외 ${item.taskItems.length - 3}건` : ''}]`
+                : '';
+              logToTerminal(`    - ${item.tag}: ${item.weight}${cardPreview}`, 'DETAIL');
+            });
+          } else {
+            logToTerminal('  [가중치 적용] 해당 항목 없음 (+0 M/H)', 'DETAIL');
+          }
+
+          // 6. 최종 TAT 산출식
+          const rawDays = (res.total / 100).toFixed(2);
+          const minNote = a.wetAreaMinApplied ? ' [주3 최소 TAT 12일 보정 적용]' : '';
+          logToTerminal(
+            `  [TAT 산출] (${fmtNum(res.mpdSum)} + ${fmtNum(res.adSum)} + ${res.weights}) = ${fmtNum(res.total)} M/H -> /100 = ${rawDays}일 -> 예측 ${res.tatDays}일${minNote} (${a.elapsedSec}s)`,
+            'SUCCESS'
+          );
         }
 
-        setProgress(100, '모든 항공기 분석 완료!');
-        logToTerminal('================= 일괄 분석 성공 완료 =================');
+        const totalBatchSec = ((performance.now() - batchStartedAt) / 1000).toFixed(2);
+        const sumTotalMh = allResults.reduce((acc, r) => acc + r.total, 0);
+        const avgTat = allResults.length > 0
+          ? (allResults.reduce((acc, r) => acc + r.tatDays, 0) / allResults.length).toFixed(1)
+          : '0.0';
+
+        progressBarFill.style.width = '100%';
+        progressBarPercent.textContent = '100%';
+        progressBarStatus.textContent = '모든 항공기 분석 완료!';
+        logToTerminal(
+          `================= 일괄 분석 완료 (${allResults.length}대 | 합계 ${fmtNum(sumTotalMh)} M/H | 평균 TAT ${avgTat}일 | ${totalBatchSec}s) =================`,
+          'SUCCESS'
+        );
 
         latestBatchResults = allResults;
         displayBatchResults(allResults);
 
       } catch (err) {
         console.error(err);
-        logToTerminal(`❌ 분석 오류 발생: ${err.message}`);
+        logToTerminal(`[오류] 분석 중 문제 발생: ${err.message}`, 'ERROR');
         alert(`분석 중 오류가 발생했습니다: ${err.message}`);
       } finally {
         btnStartAnalysis.disabled = false;
