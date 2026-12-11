@@ -6836,8 +6836,48 @@
       }
 
 
+      // GMP/ICN 야간 Ground 조회 전용 파일 선택기 (다른 모듈과 폴더 기억 완전 분리)
+      const GRD_DEFAULT_FOLDER_PATH = 'W:\\공용 드라이브\\정비본부_안전정비실 정비운영팀 생산계획파트 (최대 2TB)\\8. 항공기 GRD 현황';
+      const GRD_PICKER_INIT_KEY = 'JJA_GRD_PICKER_INIT_V1';
+
+      async function openGrdFileDialog() {
+        try {
+          if (!localStorage.getItem(GRD_PICKER_INIT_KEY) && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(GRD_DEFAULT_FOLDER_PATH).catch(() => {});
+          }
+        } catch (e) {}
+
+        if (typeof window.showOpenFilePicker === 'function') {
+          try {
+            const [handle] = await window.showOpenFilePicker({
+              id: 'jja-grd-excel',
+              multiple: false,
+              types: [
+                {
+                  description: 'Excel 파일',
+                  accept: {
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+                    'application/vnd.ms-excel': ['.xls']
+                  }
+                }
+              ]
+            });
+            if (handle) {
+              const file = await handle.getFile();
+              try { localStorage.setItem(GRD_PICKER_INIT_KEY, '1'); } catch (e) {}
+              handleGrdFile(file);
+            }
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        grdFileInput.click();
+      }
+
       // Drag & Drop handlers
-      grdDropzone.addEventListener('click', () => grdFileInput.click());
+      grdDropzone.addEventListener('click', openGrdFileDialog);
       grdDropzone.addEventListener('dragover', (e) => {
         e.preventDefault();
         grdDropzone.classList.add('border-brand-orange', 'bg-orange-50/60');
