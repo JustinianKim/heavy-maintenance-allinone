@@ -647,16 +647,18 @@
               <div
                 class="w-full h-96 sm:h-[440px] rounded-xl border border-gray-200 overflow-hidden relative bg-slate-900 shadow-inner group">
                 <iframe id="ferryRadarIframe"
-                  src="https://globe.adsbexchange.com/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29"
+                  src="https://globe.adsb.lol/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29"
                   class="w-full h-full border-0 block" allowfullscreen loading="lazy"></iframe>
 
-                <!-- Clean Status Badge (Overlays & hides external ad 'Close' text) -->
-                <div
-                  class="absolute bottom-2 right-2 px-3 py-1 rounded-md bg-slate-900/90 text-[10px] font-mono text-slate-300 border border-slate-700/60 pointer-events-auto select-none shadow-sm flex items-center space-x-1.5 z-10"
-                  title="ADS-B 실시간 레이더 수신 중">
+                <!-- Clean Status Badge & Direct New-Tab Open Link -->
+                <a id="ferryRadarOpenLink"
+                  href="https://globe.adsb.lol/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29"
+                  target="_blank" rel="noopener noreferrer"
+                  class="absolute bottom-2 right-2 px-3 py-1 rounded-md bg-slate-900/90 hover:bg-slate-800 text-[10px] font-mono text-slate-300 hover:text-white border border-slate-700/60 pointer-events-auto select-none shadow-sm flex items-center space-x-1.5 z-10 transition-colors"
+                  title="ADS-B 실시간 레이더 새 창으로 열기">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <span>ADS-B Live</span>
-                </div>
+                  <span>ADS-B Live ↗</span>
+                </a>
               </div>
             </div>
 
@@ -3575,7 +3577,8 @@
     // MODULE: FERRY FLIGHT CONTROLLER (7C*M Monitor & Radar Integration)
     // =========================================================================
     const FERRY_STORAGE_KEY = 'JEJU_HM_FERRY_RECORDS_V3_REAL';
-    const FERRY_RADAR_FILTER_URL = 'https://globe.adsbexchange.com/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29';
+    const FERRY_RADAR_BASE_URL = 'https://globe.adsb.lol/';
+    const FERRY_RADAR_FILTER_URL = `${FERRY_RADAR_BASE_URL}?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29`;
     const DEFAULT_FERRY_RECORDS = [];
 
     let ferryRecords = [];
@@ -3590,7 +3593,13 @@
     const ferrySearchInput = document.getElementById('ferrySearchInput'); // optional
     const btnFerrySearch = document.getElementById('btnFerrySearch'); // optional
     const ferryRadarIframe = document.getElementById('ferryRadarIframe');
+    const ferryRadarOpenLink = document.getElementById('ferryRadarOpenLink');
     const btnRadarReset = document.getElementById('btnRadarReset'); // optional
+
+    function setFerryRadarUrl(url) {
+      if (ferryRadarIframe) ferryRadarIframe.src = url;
+      if (ferryRadarOpenLink) ferryRadarOpenLink.href = url;
+    }
     const linkExternalFr24 = document.getElementById('linkExternalFr24'); // optional
     const ferryRecordsList = document.getElementById('ferryRecordsList');
     const btnAddFerryRecord = document.getElementById('btnAddFerryRecord');
@@ -3738,9 +3747,9 @@
       const callsignRegex = numOnly ? `%287C${numOnly}M%7CJJA${numOnly}M%29` : `%287C.%2AM%7CJJA.%2AM%29`;
 
       if (record.tail) {
-        ferryRadarIframe.src = `https://globe.adsbexchange.com/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=${callsignRegex}&reg=${encodeURIComponent(record.tail.toUpperCase())}`;
+        setFerryRadarUrl(`${FERRY_RADAR_BASE_URL}?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=${callsignRegex}&reg=${encodeURIComponent(record.tail.toUpperCase())}`);
       } else {
-        ferryRadarIframe.src = `https://globe.adsbexchange.com/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=${callsignRegex}`;
+        setFerryRadarUrl(`${FERRY_RADAR_BASE_URL}?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=${callsignRegex}`);
       }
 
       // Update external Flightradar24 link
@@ -3810,7 +3819,7 @@
         renderFerryRecords(query);
 
         if (!query) {
-          ferryRadarIframe.src = FERRY_RADAR_FILTER_URL;
+          setFerryRadarUrl(FERRY_RADAR_FILTER_URL);
           if (linkExternalFr24) linkExternalFr24.href = 'https://www.flightradar24.com/33.5,125.5/6';
           if (linkExternalFr24) linkExternalFr24.innerHTML = '<span>Flightradar24 ↗</span>';
           return;
@@ -3830,14 +3839,14 @@
           const fNoVal = isTail ? `7C${query.replace(/\D/g, '')}M` : query;
 
           if (isTail) {
-            ferryRadarIframe.src = `https://globe.adsbexchange.com/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29&reg=${encodeURIComponent(query)}`;
+            setFerryRadarUrl(`${FERRY_RADAR_BASE_URL}?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=%287C.%2AM%7CJJA.%2AM%29&reg=${encodeURIComponent(query)}`);
             if (linkExternalFr24) linkExternalFr24.href = `https://www.flightradar24.com/data/aircraft/${encodeURIComponent(query.toLowerCase())}`;
             if (linkExternalFr24) linkExternalFr24.innerHTML = `<span>${escapeHtml(query)} (FR24) ↗</span>`;
             if (DEFAULT_AIRCRAFT_STATUS[query]) selectAircraft(query, true);
           } else {
             const numOnly = query.replace(/\D/g, '');
             const callsignRegex = numOnly ? `%287C${numOnly}M%7CJJA${numOnly}M%29` : `%287C.%2AM%7CJJA.%2AM%29`;
-            ferryRadarIframe.src = `https://globe.adsbexchange.com/?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=${callsignRegex}`;
+            setFerryRadarUrl(`${FERRY_RADAR_BASE_URL}?lat=33.5&lon=125.5&zoom=6&hideSideBar&hideButtons&filterCallSign=${callsignRegex}`);
             if (linkExternalFr24) linkExternalFr24.href = `https://www.flightradar24.com/data/flights/${encodeURIComponent(query.toLowerCase())}`;
             if (linkExternalFr24) linkExternalFr24.innerHTML = `<span>${escapeHtml(query)} (FR24) ↗</span>`;
           }
@@ -3874,7 +3883,7 @@
 
       // Radar Reset Button
       if (btnRadarReset) btnRadarReset.addEventListener('click', () => {
-        ferryRadarIframe.src = FERRY_RADAR_FILTER_URL;
+        setFerryRadarUrl(FERRY_RADAR_FILTER_URL);
         if (ferrySearchInput) ferrySearchInput.value = '';
         renderFerryRecords('');
         if (linkExternalFr24) linkExternalFr24.href = 'https://www.flightradar24.com/33.5,125.5/6';
