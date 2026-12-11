@@ -2260,6 +2260,60 @@
     }
 
     // Drag and Drop Effects (WP Dropzone)
+    if (wpDropzone) {
+      const setWpDragActive = (active) => {
+        wpDropzone.classList.toggle('border-brand-orange', active);
+        wpDropzone.classList.toggle('bg-orange-50/60', active);
+        wpDropzone.classList.toggle('ring-2', active);
+        wpDropzone.classList.toggle('ring-brand-orange/30', active);
+      };
+
+      wpDropzone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setWpDragActive(true);
+      });
+
+      wpDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        setWpDragActive(true);
+      });
+
+      wpDropzone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!wpDropzone.contains(e.relatedTarget)) {
+          setWpDragActive(false);
+        }
+      });
+
+      wpDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setWpDragActive(false);
+        const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+        if (files.length === 0) return;
+        const excelFiles = files.filter(f => /\.(xlsx|xls|xlsm|xlsb)$/i.test(f.name));
+        if (excelFiles.length === 0) {
+          alert('엑셀 파일(.xlsx, .xls)만 등록할 수 있습니다.');
+          return;
+        }
+        if (excelFiles.length < files.length) {
+          logToTerminal(`엑셀 파일이 아닌 ${files.length - excelFiles.length}개 항목은 제외되었습니다.`);
+        }
+        addWpFiles(excelFiles);
+      });
+    }
+
+    // 드롭존 외 영역에 실수로 드롭 시 브라우저 기본 파일 열기/다운로드 방지
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+    });
 
     // Guide Modal (Body Scroll Lock & Containment)
     function openGuideModal() {
