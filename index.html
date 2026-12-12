@@ -247,22 +247,21 @@
                 GMP/ICN 야간 Ground 조회
               </button>
 
-              <!-- 각종 오더 (Windows 95 Cascading Flyout Menu) -->
-              <div class="relative group/sub">
-                <button type="button" data-module-target="order_cabin"
-                  class="start-menu-item w-full px-4 py-3 rounded-lg text-left text-sm font-bold text-gray-800 group-hover/sub:bg-brand-orange group-hover/sub:text-white flex items-center justify-between transition-colors cursor-pointer">
+              <!-- 각종 오더 (Click-to-Toggle Cascading Submenu) -->
+              <div id="orderSubmenuWrapper" class="relative">
+                <button type="button" id="btnOrderSubmenuToggle"
+                  class="w-full px-4 py-3 rounded-lg text-left text-sm font-bold text-gray-800 hover:bg-brand-orange hover:text-white flex items-center justify-between transition-colors cursor-pointer group">
                   <span>각종 오더</span>
-                  <svg class="w-4 h-4 text-gray-400 group-hover/sub:text-white transition-colors" fill="none"
+                  <svg id="orderSubmenuArrow" class="w-4 h-4 text-gray-400 group-hover:text-white transition-all" fill="none"
                     stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
 
-                <!-- Cascading Submenu Flyout (Hovering opens to the right) -->
-                <div
-                  class="hidden group-hover/sub:block absolute left-full top-0 -mt-1 pl-2 z-60 animate-in fade-in duration-100">
-                  <div class="bg-white rounded-xl shadow-2xl border border-gray-200 p-2 space-y-1"
-                    style="width: 250px; min-width: 250px;">
+                <!-- Cascading Submenu Flyout (Click opens & keeps open until closed) -->
+                <div id="orderSubmenuFlyout"
+                  class="hidden mt-1 pl-2 sm:mt-0 sm:pl-2 sm:absolute sm:left-full sm:top-0 sm:-mt-1 z-60 animate-in fade-in duration-100">
+                  <div class="bg-gray-50 sm:bg-white rounded-xl sm:shadow-2xl border border-gray-200 p-1.5 sm:p-2 space-y-1 sm:w-[250px] sm:min-w-[250px]">
                     <button type="button" data-module-target="order_cabin"
                       class="start-menu-item w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-800 hover:bg-brand-orange hover:text-white transition-colors cursor-pointer block">
                       객실 소독/청소
@@ -496,17 +495,20 @@
                 <thead>
                   <tr id="batchTableHeader"
                     class="bg-gray-50 text-gray-600 border-b border-gray-200 font-semibold text-[11px] select-none">
-                    <th data-sort="hl" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
+                    <th data-sort="hl"
+                      class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="기번 정렬">
                       <div class="flex items-center space-x-1"><span>기번</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
-                    <th data-sort="cLevel" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
+                    <th data-sort="cLevel"
+                      class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="PHASE 정렬">
                       <div class="flex items-center space-x-1"><span>PHASE</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
-                    <th data-sort="ageYears" class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
+                    <th data-sort="ageYears"
+                      class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
                       title="기령 정렬">
                       <div class="flex items-center space-x-1"><span>기령</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
@@ -524,7 +526,8 @@
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
                     <th data-sort="weights"
-                      class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors" title="가중치 정렬">
+                      class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:bg-gray-100 transition-colors"
+                      title="가중치 정렬">
                       <div class="flex items-center justify-end space-x-1"><span>가중치</span><span
                           class="sort-icon text-[10px] text-gray-400">↕</span></div>
                     </th>
@@ -1971,7 +1974,8 @@
       });
 
       // Close start menu flyout
-      if (startMenuDropdown) startMenuDropdown.classList.add('hidden');
+      if (typeof closeStartMenu === 'function') closeStartMenu();
+      else if (startMenuDropdown) startMenuDropdown.classList.add('hidden');
 
       if (moduleName === 'home' || !moduleName) {
         if (moduleHome) moduleHome.classList.remove('hidden');
@@ -2005,23 +2009,59 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Start Menu Toggle & Outside Click
+    // Start Menu & Order Submenu Click-Toggle Handlers
+    const btnOrderSubmenuToggle = document.getElementById('btnOrderSubmenuToggle');
+    const orderSubmenuFlyout = document.getElementById('orderSubmenuFlyout');
+    const orderSubmenuArrow = document.getElementById('orderSubmenuArrow');
+
+    function setOrderSubmenuOpen(isOpen) {
+      if (!orderSubmenuFlyout || !btnOrderSubmenuToggle) return;
+      orderSubmenuFlyout.classList.toggle('hidden', !isOpen);
+      btnOrderSubmenuToggle.classList.toggle('bg-brand-orange', isOpen);
+      btnOrderSubmenuToggle.classList.toggle('text-white', isOpen);
+      btnOrderSubmenuToggle.classList.toggle('text-gray-800', !isOpen);
+      if (orderSubmenuArrow) {
+        orderSubmenuArrow.classList.toggle('text-white', isOpen);
+        orderSubmenuArrow.classList.toggle('text-gray-400', !isOpen);
+        orderSubmenuArrow.classList.toggle('rotate-90', isOpen);
+        orderSubmenuArrow.classList.toggle('sm:rotate-0', isOpen);
+      }
+    }
+
+    function closeStartMenu() {
+      if (startMenuDropdown) startMenuDropdown.classList.add('hidden');
+      setOrderSubmenuOpen(false);
+    }
+
     if (btnStartMenu && startMenuDropdown) {
       btnStartMenu.addEventListener('click', (e) => {
         e.stopPropagation();
-        startMenuDropdown.classList.toggle('hidden');
+        const willOpen = startMenuDropdown.classList.contains('hidden');
+        if (willOpen) {
+          startMenuDropdown.classList.remove('hidden');
+        } else {
+          closeStartMenu();
+        }
+      });
+    }
+
+    if (btnOrderSubmenuToggle && orderSubmenuFlyout) {
+      btnOrderSubmenuToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = orderSubmenuFlyout.classList.contains('hidden');
+        setOrderSubmenuOpen(willOpen);
       });
     }
 
     document.addEventListener('click', (e) => {
       if (startMenuContainer && !startMenuContainer.contains(e.target)) {
-        if (startMenuDropdown) startMenuDropdown.classList.add('hidden');
+        closeStartMenu();
       }
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && startMenuDropdown) {
-        startMenuDropdown.classList.add('hidden');
+        closeStartMenu();
       }
     });
 
@@ -6918,9 +6958,9 @@
       async function openGrdFileDialog() {
         try {
           if (!localStorage.getItem(GRD_PICKER_INIT_KEY) && navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(GRD_DEFAULT_FOLDER_PATH).catch(() => {});
+            navigator.clipboard.writeText(GRD_DEFAULT_FOLDER_PATH).catch(() => { });
           }
-        } catch (e) {}
+        } catch (e) { }
 
         if (typeof window.showOpenFilePicker === 'function') {
           try {
@@ -6939,7 +6979,7 @@
             });
             if (handle) {
               const file = await handle.getFile();
-              try { localStorage.setItem(GRD_PICKER_INIT_KEY, '1'); } catch (e) {}
+              try { localStorage.setItem(GRD_PICKER_INIT_KEY, '1'); } catch (e) { }
               handleGrdFile(file);
             }
             return;
