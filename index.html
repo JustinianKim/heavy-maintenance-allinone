@@ -2017,12 +2017,7 @@
     function setOrderSubmenuOpen(isOpen) {
       if (!orderSubmenuFlyout || !btnOrderSubmenuToggle) return;
       orderSubmenuFlyout.classList.toggle('hidden', !isOpen);
-      btnOrderSubmenuToggle.classList.toggle('bg-brand-orange', isOpen);
-      btnOrderSubmenuToggle.classList.toggle('text-white', isOpen);
-      btnOrderSubmenuToggle.classList.toggle('text-gray-800', !isOpen);
       if (orderSubmenuArrow) {
-        orderSubmenuArrow.classList.toggle('text-white', isOpen);
-        orderSubmenuArrow.classList.toggle('text-gray-400', !isOpen);
         orderSubmenuArrow.classList.toggle('rotate-90', isOpen);
         orderSubmenuArrow.classList.toggle('sm:rotate-0', isOpen);
       }
