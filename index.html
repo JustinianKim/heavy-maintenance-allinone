@@ -2045,11 +2045,26 @@
       });
     }
 
+    let orderSubmenuHoverOpenedAt = 0;
+
     if (btnOrderSubmenuToggle && orderSubmenuFlyout) {
+      // PC 마우스 호버 시 즉시 열리고, 포인터를 다른 곳으로 옮겨도 닫히지 않고 고정 유지
+      btnOrderSubmenuToggle.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse' && orderSubmenuFlyout.classList.contains('hidden')) {
+          setOrderSubmenuOpen(true);
+          orderSubmenuHoverOpenedAt = Date.now();
+        }
+      });
+
+      // 클릭/터치 시 열기·닫기 토글 (호버 직후 클릭으로 바로 닫히는 현상 방지)
       btnOrderSubmenuToggle.addEventListener('click', (e) => {
         e.stopPropagation();
-        const willOpen = orderSubmenuFlyout.classList.contains('hidden');
-        setOrderSubmenuOpen(willOpen);
+        const isHidden = orderSubmenuFlyout.classList.contains('hidden');
+        if (isHidden) {
+          setOrderSubmenuOpen(true);
+        } else if (Date.now() - orderSubmenuHoverOpenedAt > 300) {
+          setOrderSubmenuOpen(false);
+        }
       });
     }
 
