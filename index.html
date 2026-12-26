@@ -266,24 +266,24 @@
                       class="start-menu-item w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-800 hover:bg-brand-orange hover:text-white transition-colors cursor-pointer block">
                       객실 소독/청소
                     </button>
-                    <button type="button" data-module-target="order_rollshade"
-                      class="start-menu-item w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-800 hover:bg-brand-orange hover:text-white transition-colors cursor-pointer block">
+                    <button type="button" data-module-target="order_rollshade" disabled aria-disabled="true"
+                      class="w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-400 cursor-not-allowed select-none block">
                       ROLL SHADE
                     </button>
-                    <button type="button" data-module-target="order_cartridge"
-                      class="start-menu-item w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-800 hover:bg-brand-orange hover:text-white transition-colors cursor-pointer block">
+                    <button type="button" data-module-target="order_cartridge" disabled aria-disabled="true"
+                      class="w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-400 cursor-not-allowed select-none block">
                       CARTRIDGE VALVE
                     </button>
                     <button type="button" data-module-target="order_lapbelt"
                       class="start-menu-item w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-800 hover:bg-brand-orange hover:text-white transition-colors cursor-pointer block">
                       LAP BELT
                     </button>
-                    <button type="button" data-module-target="order_doorlatch"
-                      class="start-menu-item w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-800 hover:bg-brand-orange hover:text-white transition-colors cursor-pointer block">
+                    <button type="button" data-module-target="order_doorlatch" disabled aria-disabled="true"
+                      class="w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-400 cursor-not-allowed select-none block">
                       DOOR LATCH
                     </button>
-                    <button type="button" data-module-target="order_oxygen"
-                      class="start-menu-item w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-800 hover:bg-brand-orange hover:text-white transition-colors cursor-pointer block">
+                    <button type="button" data-module-target="order_oxygen" disabled aria-disabled="true"
+                      class="w-full px-4 py-2.5 rounded-lg text-left text-sm font-semibold text-gray-400 cursor-not-allowed select-none block">
                       OXYGEN BOTTLE
                     </button>
                     <button type="button" data-module-target="order_carpet"
@@ -1028,24 +1028,24 @@
           class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white transition-colors cursor-pointer shadow-xs">
           객실 소독/청소
         </button>
-        <button type="button" id="subtabBtnRollShade" data-order-subtab="order_rollshade"
-          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors cursor-pointer">
+        <button type="button" id="subtabBtnRollShade" data-order-subtab="order_rollshade" disabled aria-disabled="true"
+          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-400 cursor-not-allowed select-none">
           ROLL SHADE
         </button>
-        <button type="button" id="subtabBtnCartridge" data-order-subtab="order_cartridge"
-          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors cursor-pointer">
+        <button type="button" id="subtabBtnCartridge" data-order-subtab="order_cartridge" disabled aria-disabled="true"
+          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-400 cursor-not-allowed select-none">
           CARTRIDGE VALVE
         </button>
         <button type="button" id="subtabBtnLapBelt" data-order-subtab="order_lapbelt"
           class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors cursor-pointer">
           LAP BELT
         </button>
-        <button type="button" id="subtabBtnDoorLatch" data-order-subtab="order_doorlatch"
-          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors cursor-pointer">
+        <button type="button" id="subtabBtnDoorLatch" data-order-subtab="order_doorlatch" disabled aria-disabled="true"
+          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-400 cursor-not-allowed select-none">
           DOOR LATCH
         </button>
-        <button type="button" id="subtabBtnOxygen" data-order-subtab="order_oxygen"
-          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors cursor-pointer">
+        <button type="button" id="subtabBtnOxygen" data-order-subtab="order_oxygen" disabled aria-disabled="true"
+          class="order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-400 cursor-not-allowed select-none">
           OXYGEN BOTTLE
         </button>
         <button type="button" id="subtabBtnCarpet" data-order-subtab="order_carpet"
@@ -1941,23 +1941,25 @@
       const subtabBtnCarpet = document.getElementById('subtabBtnCarpet');
 
       const tabs = [
-        { key: 'order_cabin', el: orderSubCabinClean, btn: subtabBtnCabinClean, title: '각종 오더 - 객실 소독/청소' },
-        { key: 'order_rollshade', el: orderSubRollShade, btn: subtabBtnRollShade, title: '각종 오더 - ROLL SHADE' },
-        { key: 'order_cartridge', el: orderSubCartridge, btn: subtabBtnCartridge, title: '각종 오더 - CARTRIDGE VALVE' },
-        { key: 'order_lapbelt', el: orderSubLapBelt, btn: subtabBtnLapBelt, title: '각종 오더 - LAP BELT' },
-        { key: 'order_doorlatch', el: orderSubDoorLatch, btn: subtabBtnDoorLatch, title: '각종 오더 - DOOR LATCH' },
-        { key: 'order_oxygen', el: orderSubOxygen, btn: subtabBtnOxygen, title: '각종 오더 - OXYGEN BOTTLE' },
-        { key: 'order_carpet', el: orderSubCarpet, btn: subtabBtnCarpet, title: '각종 오더 - ALL CARPET REPLACEMENT' }
+        { key: 'order_cabin', el: orderSubCabinClean, btn: subtabBtnCabinClean, title: '각종 오더 - 객실 소독/청소', disabled: false },
+        { key: 'order_rollshade', el: orderSubRollShade, btn: subtabBtnRollShade, title: '각종 오더 - ROLL SHADE', disabled: true },
+        { key: 'order_cartridge', el: orderSubCartridge, btn: subtabBtnCartridge, title: '각종 오더 - CARTRIDGE VALVE', disabled: true },
+        { key: 'order_lapbelt', el: orderSubLapBelt, btn: subtabBtnLapBelt, title: '각종 오더 - LAP BELT', disabled: false },
+        { key: 'order_doorlatch', el: orderSubDoorLatch, btn: subtabBtnDoorLatch, title: '각종 오더 - DOOR LATCH', disabled: true },
+        { key: 'order_oxygen', el: orderSubOxygen, btn: subtabBtnOxygen, title: '각종 오더 - OXYGEN BOTTLE', disabled: true },
+        { key: 'order_carpet', el: orderSubCarpet, btn: subtabBtnCarpet, title: '각종 오더 - ALL CARPET REPLACEMENT', disabled: false }
       ];
 
       tabs.forEach(t => {
         if (t.el) t.el.classList.add('hidden');
         if (t.btn) {
-          t.btn.className = 'order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors cursor-pointer';
+          t.btn.className = t.disabled
+            ? 'order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-400 cursor-not-allowed select-none'
+            : 'order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors cursor-pointer';
         }
       });
 
-      const matched = tabs.find(t => t.key === subTabKey) || tabs[0];
+      const matched = tabs.find(t => t.key === subTabKey && !t.disabled) || tabs[0];
       if (matched.el) matched.el.classList.remove('hidden');
       if (matched.btn) {
         matched.btn.className = 'order-subtab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white transition-colors cursor-pointer shadow-xs';
@@ -2078,6 +2080,7 @@
     // Start Menu Items Click
     document.querySelectorAll('.start-menu-item').forEach(item => {
       item.addEventListener('click', () => {
+        if (item.disabled) return;
         const target = item.getAttribute('data-module-target');
         if (target) switchModule(target);
       });
@@ -2086,6 +2089,7 @@
     // Order Subtab Buttons Click
     document.querySelectorAll('.order-subtab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (btn.disabled) return;
         const target = btn.getAttribute('data-order-subtab');
         if (target) switchCabinSubTab(target);
       });
