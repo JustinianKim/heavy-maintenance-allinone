@@ -1526,30 +1526,16 @@
             </div>
           </div>
 
-          <!-- Right Action Buttons (Stacked inside existing w-52 slot to preserve layout) -->
-          <div class="sm:w-52 flex flex-col gap-2.5 shrink-0">
-            <!-- Word Download Button -->
-            <button type="button" id="btnGenerateGrdDocx"
-              class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-orange hover:bg-orange-600 text-white shadow-sm hover:shadow transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed select-none"
-              title="김포/인천 야간 주기 기번 워드 문서 다운로드">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <span>워드파일 다운로드</span>
-            </button>
-
-            <!-- JFOS Import Button -->
-            <button type="button" id="btnGrdImportJfos"
-              class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 shadow-xs hover:shadow transition-all flex items-center justify-center space-x-2 cursor-pointer select-none"
-              title="JFOS 사이트 새 창 열기 (https://jfos.jejuair.net/index.do)">
-              <svg class="w-4 h-4 shrink-0 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-              <span>JFOS 가져오기</span>
-            </button>
-          </div>
+          <!-- Word Download Button -->
+          <button type="button" id="btnGenerateGrdDocx"
+            class="sm:w-52 px-5 py-4 rounded-xl text-sm font-bold bg-brand-orange hover:bg-orange-600 text-white shadow-sm hover:shadow transition-all flex flex-col items-center justify-center space-y-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed select-none shrink-0"
+            title="김포/인천 야간 주기 기번 워드 문서 다운로드">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>워드파일 다운로드</span>
+          </button>
         </div>
 
 
@@ -7019,7 +7005,6 @@
 
       const grdExpectedFileName = document.getElementById('grdExpectedFileName');
       const btnGenerateGrdDocx = document.getElementById('btnGenerateGrdDocx');
-      const btnGrdImportJfos = document.getElementById('btnGrdImportJfos');
       const grdLogBody = document.getElementById('grdLogBody');
       const btnGrdClearLog = document.getElementById('btnGrdClearLog');
 
@@ -7778,12 +7763,6 @@
       // Word Document Generation using JSZip
       if (btnGenerateGrdDocx) {
         btnGenerateGrdDocx.addEventListener('click', generateGrdDocx);
-      }
-      if (btnGrdImportJfos) {
-        btnGrdImportJfos.addEventListener('click', () => {
-          window.open('https://jfos.jejuair.net/index.do', '_blank', 'noopener,noreferrer');
-          logGrd('INFO', 'JFOS 사이트(https://jfos.jejuair.net/index.do)를 새 창에서 열었습니다.');
-        });
       }
 
       async function generateGrdDocx() {
