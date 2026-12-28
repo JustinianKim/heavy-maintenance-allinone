@@ -7289,23 +7289,33 @@
             headerMap.depstn = idx;
           } else if (['ARRSTN', 'ARR', 'DEST', 'DESTINATION', '도착지', '도착공항', '도착역', '도착'].includes(v)) {
             headerMap.arrstn = idx;
-          } else if (v.includes('STD') || v.includes('출발')) {
+          } else if (['KSTDATE', '운항일자', '기준일자'].includes(v)) {
+            headerMap.kstDate = idx;
+          } else if (['LOCDATE', 'LOCALDATE'].includes(v)) {
+            headerMap.locDate = idx;
+          } else if (v === 'STD' || v === 'STDUTC' || v === 'STDKST' || v.includes('STD') || v.includes('출발시각') || v.includes('출발시간')) {
             if (headerMap.std === undefined || v.includes('STDUTC')) {
               headerMap.std = idx;
               headerMap.stdIsUtc = v.includes('UTC');
             }
-          } else if (v.includes('STA') || v.includes('도착')) {
+          } else if (v === 'STA' || v === 'STAUTC' || v === 'STAKST' || v.includes('STA') || v.includes('도착시각') || v.includes('도착시간')) {
             if (headerMap.sta === undefined || v.includes('STAUTC')) {
               headerMap.sta = idx;
               headerMap.staIsUtc = v.includes('UTC');
             }
-          } else if (['FLTNO', 'FLIGHT', 'FLIGHTNO', '편명', '편수', '운항편명'].includes(v)) {
+          } else if (['FLT', 'FLTNO', 'FLIGHT', 'FLIGHTNO', '편명', '편수', '운항편명'].includes(v)) {
             headerMap.fltno = idx;
           }
         });
 
-        if (headerMap.std !== undefined && headerMap.stdIsUtc === undefined) headerMap.stdIsUtc = true;
-        if (headerMap.sta !== undefined && headerMap.staIsUtc === undefined) headerMap.staIsUtc = true;
+        // JFOS 형식(KSTDATE 존재)은 STD/STA가 KST 시각이므로 UTC +9h 보정을 하지 않는다
+        if (headerMap.kstDate !== undefined) {
+          headerMap.stdIsUtc = false;
+          headerMap.staIsUtc = false;
+        } else {
+          if (headerMap.std !== undefined && headerMap.stdIsUtc === undefined) headerMap.stdIsUtc = true;
+          if (headerMap.sta !== undefined && headerMap.staIsUtc === undefined) headerMap.staIsUtc = true;
+        }
 
         if (headerMap.hlno !== undefined && headerMap.depstn !== undefined && headerMap.arrstn !== undefined &&
           headerMap.std !== undefined && headerMap.sta !== undefined) {
@@ -7477,15 +7487,59 @@
         renderGrdResults();
       }
 
-      // Process flightSkd (Flight Schedule) format
-      function processFlightSkdMode(workbook, fileName) {
-        logGrd('INFO', `>> [모드 감지] 운항 스케줄 (flightSkd) 모드로 분석합니다.`);
-        grdState.mode = 'FLIGHTSKD';
-        grdModeText.textContent = '운항 스케줄 (flightSkd)';
-        grdActiveModeBadge.className = 'flex items-center space-x-1.5 text-xs font-bold px-3 py-1 rounded-full bg-orange-100 text-brand-orange border border-orange-200';
-        grdActiveModeBadge.classList.remove('hidden');
+      // 날짜 셀 파싱 (YY-MM-DD, YYYY-MM-DD, YYYYMMDD, Excel serial, Date 객체)
+      function parseDateOnlyYmd(val) {
+        if (val === null || val === undefined || val === '') return null;
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          return { y: val.getFullYear(), m: val.getMonth() + 1, d: val.getDate() };
+        }
+        if (typeof val === 'number' && val > 20000) {
+          const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+          return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
+        }
+        const s = String(val).trim();
+        let m = /^(\d{2,4})[-./](\d{1,2})[-./](\d{1,2})$/.exec(s);
+        if (m) {
+          let y = parseInt(m[1], 10);
+          if (y < 100) y += 2000;
+          return { y, m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
+        }
+        m = /^(\d{4})(\d{2})(\d{2})$/.exec(s);
+        if (m) {
+          return { y: parseInt(m[1], 10), m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
+        }
+        return null;
+      }
 
+      // 시각 셀 파싱 (HH:MM, HHMM, Excel fraction, Date 객체)
+      function parseTimeOnlyHm(val) {
+        if (val === null || val === undefined || val === '') return null;
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          return { h: val.getHours(), mi: val.getMinutes() };
+        }
+        if (typeof val === 'number') {
+          const frac = val >= 1 ? (val % 1) : val;
+          const totalMin = Math.round(frac * 24 * 60);
+          return { h: Math.floor(totalMin / 60) % 24, mi: totalMin % 60 };
+        }
+        const s = String(val).trim();
+        let m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+        if (m) {
+          return { h: parseInt(m[1], 10), mi: parseInt(m[2], 10) };
+        }
+        m = /^(\d{2})(\d{2})$/.exec(s);
+        if (m) {
+          return { h: parseInt(m[1], 10), mi: parseInt(m[2], 10) };
+        }
+        return null;
+      }
+
+      // Process flightSkd (Flight Schedule) & JFOS Schedule format
+      function processFlightSkdMode(workbook, fileName) {
         let legs = [];
+        let detectedJfos = false;
+        let matchedSheetName = '';
+
         for (const sheetName of workbook.SheetNames) {
           const ws = workbook.Sheets[sheetName];
           const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
@@ -7504,7 +7558,10 @@
 
           if (!headerMap) continue;
 
-          const { hlno: hlCol, depstn: depCol, arrstn: arrCol, std: stdCol, sta: staCol, fltno: fltCol, stdIsUtc, staIsUtc } = headerMap;
+          const { hlno: hlCol, depstn: depCol, arrstn: arrCol, std: stdCol, sta: staCol, fltno: fltCol, kstDate: kstCol, locDate: locCol, stdIsUtc, staIsUtc } = headerMap;
+          const isJfosSheet = (kstCol !== undefined);
+          if (isJfosSheet) detectedJfos = true;
+          matchedSheetName = sheetName;
 
           for (let r = headerRowIdx + 1; r < rows.length; r++) {
             const row = rows[r];
@@ -7521,8 +7578,32 @@
             const arrstn = String(rawArr).trim().toUpperCase();
             if (!depstn || !arrstn) continue;
 
-            const stdKst = parseFlightTime(row[stdCol], stdIsUtc);
-            const staKst = parseFlightTime(row[staCol], staIsUtc);
+            let stdKst = null;
+            let staKst = null;
+
+            if (isJfosSheet) {
+              const kstYmd = parseDateOnlyYmd(row[kstCol]);
+              const locYmd = (locCol !== undefined) ? parseDateOnlyYmd(row[locCol]) : null;
+              const stdHm = parseTimeOnlyHm(row[stdCol]);
+              const staHm = parseTimeOnlyHm(row[staCol]);
+
+              if (kstYmd && stdHm && staHm) {
+                const kstMs = Date.UTC(kstYmd.y, kstYmd.m - 1, kstYmd.d);
+                const locMs = locYmd ? Date.UTC(locYmd.y, locYmd.m - 1, locYmd.d) : kstMs;
+                // 해외 전날 밤 출발해 KST 당일 도착하는 편(LOCDATE < KSTDATE)은 출발일을 LOCDATE로 정렬
+                const depYmd = (locMs < kstMs) ? locYmd : kstYmd;
+                stdKst = new Date(depYmd.y, depYmd.m - 1, depYmd.d, stdHm.h, stdHm.mi, 0);
+                staKst = new Date(kstYmd.y, kstYmd.m - 1, kstYmd.d, staHm.h, staHm.mi, 0);
+                if (locMs >= kstMs && staKst.getTime() < stdKst.getTime()) {
+                  staKst = new Date(staKst.getTime() + 24 * 3600 * 1000);
+                }
+              }
+            }
+
+            if (!stdKst || !staKst) {
+              stdKst = parseFlightTime(row[stdCol], stdIsUtc);
+              staKst = parseFlightTime(row[staCol], staIsUtc);
+            }
             if (!stdKst || !staKst) continue;
 
             const fltno = (fltCol !== undefined && row[fltCol]) ? String(row[fltCol]).trim().toUpperCase() : '';
@@ -7533,6 +7614,18 @@
           if (legs.length > 0) break;
         }
 
+        if (detectedJfos) {
+          logGrd('INFO', `>> [모드 감지] JFOS 운항 스케줄 ('${matchedSheetName}' 시트) 모드로 분석합니다.`);
+          grdState.mode = 'JFOS';
+          grdModeText.textContent = 'JFOS 운항 스케줄';
+        } else {
+          logGrd('INFO', `>> [모드 감지] 운항 스케줄 (flightSkd) 모드로 분석합니다.`);
+          grdState.mode = 'FLIGHTSKD';
+          grdModeText.textContent = '운항 스케줄 (flightSkd)';
+        }
+        grdActiveModeBadge.className = 'flex items-center space-x-1.5 text-xs font-bold px-3 py-1 rounded-full bg-orange-100 text-brand-orange border border-orange-200';
+        grdActiveModeBadge.classList.remove('hidden');
+
         if (legs.length === 0) {
           logGrd('ERROR', '운항 스케줄 정보를 파싱하지 못했습니다. 필수 열(기번, 출발, 도착, STD, STA)이 있는지 확인하세요.');
           alert('운항 스케줄 필수 열(기번, 출발지, 도착지, STD, STA)을 찾을 수 없습니다.');
@@ -7541,14 +7634,24 @@
 
         logGrd('INFO', `총 ${legs.length}개 운항 구간(Legs) 로드 완료`);
 
-        // 1. Determine base date (most frequent STD departure date in KST)
+        // 1. Determine base date: 시트명/파일명의 YYYYMMDD(또는 YYYY-MM-DD)가 존재하면 우선 채택, 없으면 최빈 출발일
         const dateCounts = {};
         legs.forEach(leg => {
           const dStr = `${leg.stdKst.getFullYear()}-${String(leg.stdKst.getMonth() + 1).padStart(2, '0')}-${String(leg.stdKst.getDate()).padStart(2, '0')}`;
           dateCounts[dStr] = (dateCounts[dStr] || 0) + 1;
         });
 
-        let baseDateStr = Object.keys(dateCounts).sort((a, b) => dateCounts[b] - dateCounts[a])[0];
+        let baseDateStr = null;
+        const hintMatch = `${matchedSheetName} ${fileName}`.match(/(20\d{2})[-._]?(\d{2})[-._]?(\d{2})/);
+        if (hintMatch) {
+          const hinted = `${hintMatch[1]}-${hintMatch[2]}-${hintMatch[3]}`;
+          if (dateCounts[hinted]) {
+            baseDateStr = hinted;
+          }
+        }
+        if (!baseDateStr) {
+          baseDateStr = Object.keys(dateCounts).sort((a, b) => dateCounts[b] - dateCounts[a])[0];
+        }
         const [by, bm, bd] = baseDateStr.split('-').map(Number);
         const baseDate = new Date(by, bm - 1, bd);
         const formattedBaseDate = `${by}.${String(bm).padStart(2, '0')}.${String(bd).padStart(2, '0')}`;
