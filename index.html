@@ -1542,10 +1542,10 @@
             <!-- JFOS Import Button -->
             <button type="button" id="btnGrdImportJfos"
               class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 shadow-xs hover:shadow transition-all flex items-center justify-center space-x-2 cursor-pointer select-none"
-              title="JFOS 데이터 가져오기 (연동 준비 중)">
+              title="JFOS 사이트 새 창 열기 (https://jfos.jejuair.net/index.do)">
               <svg class="w-4 h-4 shrink-0 text-brand-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
               <span>JFOS 가져오기</span>
             </button>
@@ -7678,7 +7678,8 @@
       }
       if (btnGrdImportJfos) {
         btnGrdImportJfos.addEventListener('click', () => {
-          alert('JFOS 가져오기 기능은 연동 방식 확정 후 연결될 예정입니다.');
+          window.open('https://jfos.jejuair.net/index.do', '_blank', 'noopener,noreferrer');
+          logGrd('INFO', 'JFOS 사이트(https://jfos.jejuair.net/index.do)를 새 창에서 열었습니다.');
         });
       }
 
